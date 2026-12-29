@@ -1,6 +1,6 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
-import { scenarios, getReply } from "../assets/js/demo-replies.mjs";
+import { scenarios, getReply, getSessionLimit } from "../assets/js/demo-replies.mjs";
 
 const mode = process.env.DEMO_MODE || "disabled";
 const endpoint = process.env.N8N_WEBHOOK_URL;
@@ -99,7 +99,7 @@ const server = http.createServer(async (req, res) => {
     limit = { count: 0, expires: now + ttl };
     limits.set(ip, limit);
   }
-  if (limit.count >= 20 || globalCount >= 100 || inflight >= 5) {
+  if (limit.count >= 60 || globalCount >= 100 || inflight >= 5) {
     return send(res, 429, { ok: false, error: "limit" });
   }
   limit.count++;
@@ -126,7 +126,7 @@ const server = http.createServer(async (req, res) => {
       session = { segment: body.segment, ip, count: 0, expires: now + ttl, busy: false };
       sessions.set(id, session);
     }
-    if (session.count >= 10 || session.busy) return send(res, 429, { ok: false, error: "session_limit" });
+    if (session.count >= getSessionLimit(body.segment) || session.busy) return send(res, 429, { ok: false, error: "session_limit" });
     session.count++;
     session.busy = true;
     try {

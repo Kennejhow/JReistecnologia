@@ -42,24 +42,37 @@ test("chat: local typed input and quick buttons share reset, limit and segment",
       assert.equal(e["demo-log"].children.length,1);
       e["demo-input"].value="Oi!";
       e["demo-form"].emit("submit");
-      assert.match(e["demo-log"].children.at(-1).textContent,/Olá/);
+      assert.match(e["demo-log"].children.at(-1).textContent,/Olá|Oi!/);
       e["demo-actions"].children[0].click();
       assert.equal(e["demo-log"].children.length,5);
       assert.ok(e["demo-title"].textContent);
       assert.equal(e["demo-guide-panel"].hidden,false);
-      assert.ok(e["demo-guide"].children.length>=9);
-      const guideItem=e["demo-guide"].children[1];
+      const guideItems=e["demo-guide"].children.flatMap(group=>group.children.at(-1).children);
+      assert.ok(guideItems.length>=9);
+      if(i===0) {
+        assert.equal(guideItems.length,29);
+        assert.equal(e["demo-guide"].children.length,3);
+        assert.deepEqual(e["demo-guide"].children.map(group=>group.children.at(-1).attributes.start),["1","11","20"]);
+      }
+      const guideItem=guideItems[1];
       assert.ok(guideItem.children[0].textContent);
       assert.ok(guideItem.children[1].textContent);
       if (i===0) {
         guideItem.children[0].click();
         assert.equal(e["demo-log"].children.at(-1).textContent,guideItem.children[1].textContent);
+        e["demo-reset"].click();
+        const fullGuide=e["demo-guide"].children.flatMap(group=>group.children.at(-1).children);
+        fullGuide.forEach(item=>item.children[0].click());
+        assert.equal(e["demo-log"].children.length,59);
+        assert.equal(e["demo-form"].button.disabled,false);
+        fullGuide[0].children[0].click();
+        assert.equal(e["demo-form"].button.disabled,true);
       }
       if(i===3) {
         for(let j=0;j<8;j++)e["demo-actions"].children[0].click();
         assert.equal(e["demo-form"].button.disabled,true);
         assert.equal(e["demo-actions"].children.every(el=>el.disabled),true);
-        assert.equal(e["demo-guide"].children.every(el=>el.children[0].disabled),true);
+        assert.equal(guideItems.every(el=>el.children[0].disabled),true);
         e["demo-reset"].click();
         assert.equal(e["demo-log"].children.length,1);
         assert.equal(e["demo-form"].button.disabled,false);

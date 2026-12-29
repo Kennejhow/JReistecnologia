@@ -10,12 +10,19 @@ import { scenarios, getReply } from "../assets/js/demo-replies.mjs";
 test("four profiles, accent-insensitive typed replies and unknown inputs", () => {
   assert.equal(Object.keys(scenarios).length, 4);
   for (const [key, profile] of Object.entries(scenarios)) {
-    assert.match(getReply(key, "Oi!"), /Olá/);
+    assert.match(getReply(key, "Oi!"), /Olá|Oi!/);
     for (const question of profile.options) assert.doesNotMatch(getReply(key, question), /Experimente uma das perguntas/);
   }
   assert.match(getReply("salao", "Quanto custa?"), /R\$ 60/);
   assert.match(getReply("salao", "Amanhã tem horário?"), /10h/);
   assert.match(getReply("salao", "10h"), /simulado/);
+  assert.equal(scenarios.salao.examples.length,29);
+  assert.deepEqual([1,2,3].map(block=>scenarios.salao.examples.filter(row=>row.block===block).length),[10,9,10]);
+  assert.match(getReply("salao", "Preciso remarcar o corte para amanhã às 10h, por favor"), /quinta/);
+  assert.match(getReply("salao", "É muito caro, tem desconto?"), /R\$ 95/);
+  assert.match(getReply("salao", "Tenho alergia à amônia, posso colorir o cabelo?"), /alergia/);
+  assert.match(getReply("salao", "13h30"), /13h30/);
+  assert.match(getReply("salao", "sexta 11h"), /sexta/);
   assert.match(getReply("__proto__", "oi"), /válido/);
 });
 
@@ -49,14 +56,14 @@ test("API mock, preflight, validation, session isolation, rate limits", async t 
     assert.equal(result.reply,getReply(segment,profile.options[0]));
     assert.ok(result.session);
     if (segment === "salao") {
-      for (let i=1;i<10;i++) assert.equal((await request(url,{segment,message:"Oi",session:result.session})).status,200);
+      for (let i=1;i<30;i++) assert.equal((await request(url,{segment,message:"Oi",session:result.session})).status,200);
       assert.equal((await request(url,{segment,message:"Oi",session:result.session})).status,429);
       const other=await (await request(url,{segment:"loja",message:"Oi",session:result.session})).json();
       assert.notEqual(other.session,result.session);
     }
   }
   let result;
-  for (let i=0;i<10;i++) { result=await request(url,{segment:"loja",message:"Oi"}); if(result.status===429)break; }
+  for (let i=0;i<60;i++) { result=await request(url,{segment:"loja",message:"Oi"}); if(result.status===429)break; }
   assert.equal(result.status,429);
 });
 test("API disabled by default; no paid call", async t => {

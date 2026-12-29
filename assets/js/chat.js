@@ -1,4 +1,4 @@
-import { scenarios, getReply } from "./demo-replies.mjs?v=3-roteiro";
+import { scenarios, getReply, getSessionLimit, guideBlocks } from "./demo-replies.mjs?v=3-salao";
 
 const form = document.getElementById("demo-form");
 const input = document.getElementById("demo-input");
@@ -11,7 +11,6 @@ const guidePanel = document.getElementById("demo-guide-panel");
 const guide = document.getElementById("demo-guide");
 const segments = [...document.querySelectorAll("[data-segment]")];
 const submitButton = form?.querySelector("button");
-const maxMessages = 10;
 const endpoint = "http://127.0.0.1:8787/api/demo";
 const remote = ["localhost", "127.0.0.1"].includes(location.hostname)
   && new URLSearchParams(location.search).get("demo") === "integrado";
@@ -29,11 +28,11 @@ function add(text, kind) {
 }
 
 function syncControls() {
-  const disabled = controller !== null || count >= maxMessages;
+  const disabled = controller !== null || count >= getSessionLimit(segment);
   submitButton.disabled = disabled;
   [...quickButtons, ...guideButtons].forEach(button => { button.disabled = disabled; });
-  if (count >= maxMessages && !controller) {
-    status.textContent = "Limite de 10 mensagens atingido. Reinicie a conversa para continuar.";
+  if (count >= getSessionLimit(segment) && !controller) {
+    status.textContent = "Limite de " + getSessionLimit(segment) + " mensagens atingido. Reinicie a conversa para continuar.";
   }
 }
 
@@ -60,7 +59,23 @@ function reset() {
   if (guidePanel && guide) {
     guidePanel.hidden = false;
     guide.replaceChildren();
-    guideButtons = scenarios[segment].examples.map(({ question, reply }) => {
+    let list = null;
+    let currentBlock;
+    guideButtons = scenarios[segment].examples.map(({ question, reply, block }, index) => {
+      if (!list || block !== currentBlock) {
+        currentBlock = block;
+        const group = document.createElement("section");
+        group.className = "demo-guide-group";
+        if (block) {
+          const heading = document.createElement("h4");
+          heading.textContent = "Bloco " + block + " — " + guideBlocks[block - 1];
+          group.append(heading);
+        }
+        list = document.createElement("ol");
+        list.setAttribute("start", String(index + 1));
+        group.append(list);
+        guide.append(group);
+      }
       const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
@@ -71,7 +86,7 @@ function reset() {
       answer.textContent = reply;
       item.append(button);
       item.append(answer);
-      guide.append(item);
+      list.append(item);
       return button;
     });
   }
@@ -81,14 +96,14 @@ function reset() {
 
 async function send(message, focusInput) {
   const text = message.trim();
-  if (!text || text.length > 300 || controller || count >= maxMessages) return;
+  if (!text || text.length > 300 || controller || count >= getSessionLimit(segment)) return;
   count++;
   add(text, "demo-user");
   if (focusInput) input.value = "";
   if (!remote) {
     add(getReply(segment, text), "demo-reply");
     syncControls();
-    if (focusInput && count < maxMessages) input.focus();
+    if (focusInput && count < getSessionLimit(segment)) input.focus();
     return;
   }
   const currentGeneration = generation;
@@ -120,7 +135,7 @@ async function send(message, focusInput) {
     if (currentGeneration === generation) {
       controller = null;
       syncControls();
-      if (focusInput && count < maxMessages) input.focus();
+      if (focusInput && count < getSessionLimit(segment)) input.focus();
     }
   }
 }

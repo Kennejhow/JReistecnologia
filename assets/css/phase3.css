@@ -13,10 +13,14 @@
 .demo-guide[hidden] { display: none; }
 .demo-guide summary { padding: 14px; font-size: .95rem; color: #f5f7ff; }
 .demo-guide-note { padding: 0 14px 8px; color: #b4c0d6; font-size: .875rem; }
-.demo-guide-list { margin: 0; padding: 4px 12px 12px 32px; max-height: 400px; overflow: auto; }
+.demo-guide-list { margin: 0; padding: 4px 12px 12px; max-height: 400px; overflow: auto; }
 .demo-guide-list li { padding: 8px 0 12px; border-bottom: 1px solid #26334f; color: #b4c0d6; }
 .demo-guide-list li:last-child { border-bottom: 0; }
 .demo-guide-question { padding: 5px 0; min-height: 44px; border: 0; background: transparent; color: #93c5fd; font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .demo-guide-question:hover { text-decoration: underline; }
 .demo-guide-question:disabled { opacity: .65; cursor: not-allowed; }
 .demo-guide-list li p { padding: 0; font-size: .9rem; line-height: 1.6; }
+
+.demo-guide-group { padding: 8px 0; }
+.demo-guide-group h4 { color: #f5f7ff; font-size: .95rem; margin: 8px 0 4px; }
+.demo-guide-group ol { padding-left: 20px; margin: 0; }
