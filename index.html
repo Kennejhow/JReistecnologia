@@ -39,14 +39,18 @@
   }
 </script>
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/phase2.css">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 <header>
 <div class="container header-inner">
-<a href=# class=logo aria-label="J Reis Tecnologia - início">J REIS <span>TECNOLOGIA</span></a>
-<nav aria-label="Navegação principal">
+<a href="#conteudo" class="logo brand" aria-label="J Reis Tecnologia - início"><img src="jreis-logo-completo-claro.svg" width="48" height="48" alt=""><span>J REIS <small>TECNOLOGIA</small></span></a>
+<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" hidden>Menu ☰</button>
+<nav id="primary-nav" aria-label="Navegação principal">
 <a class=link href=#servicos>Serviços</a>
+<a class=link href="#experiencia">Demonstração</a>
+<a class=link href="#portfolio">Projetos</a>
 <a class=link href=#como-funciona>Como funciona</a>
 <a class=link href=#duvidas>Dúvidas</a>
 <a class="button small" data-wa=header href="https://wa.me/5513992117985?text=Ol%C3%A1%21%20Quero%20meu%20diagn%C3%B3stico%20gratuito%20com%20a%20J%20Reis%20Tecnologia." target=_blank rel="noopener noreferrer">Diagnóstico gratuito</a>
@@ -58,13 +62,14 @@
 <div class="container hero-grid">
 <div class=hero-text>
 <span class=tag>Automação, IA e sites para o seu negócio</span>
-<h1>Atenda mais clientes <span>sem trabalhar mais horas.</span></h1>
+<h1>Seu negócio mais inteligente, <span>produtivo e conectado.</span></h1>
 <p>
 Ajudamos pequenos negócios e empresas a ter menos tarefas manuais e mais tempo para crescer, com automação, agentes de IA e sites profissionais.
 </p>
 <a class=button data-wa=hero href="https://wa.me/5513992117985?text=Ol%C3%A1%21%20Quero%20meu%20diagn%C3%B3stico%20gratuito%20com%20a%20J%20Reis%20Tecnologia." target=_blank rel="noopener noreferrer">
 Quero meu diagnóstico gratuito
 </a>
+<a class="button secondary" href="#experiencia">Experimentar nossas soluções</a>
 <p class=cta-note>Resposta direta pelo WhatsApp. Sem compromisso.</p>
 <ul class=trust>
 <li><svg class=icon viewBox="0 0 24 24" aria-hidden=true><path d="M20 6 9 17l-5-5"/></svg>Conversa sem termos técnicos</li>
@@ -77,7 +82,7 @@ Quero meu diagnóstico gratuito
 <div class=avatar aria-hidden=true>IA</div>
 <div>
 <strong>Atendimento do seu negócio</strong>
-<small>● online 24h</small>
+<small>● Simulação de atendimento</small>
 </div>
 </div>
 <div class=chat>
@@ -127,29 +132,13 @@ Quando o atendimento e a organização dependem só de você, algo sempre fica p
 Cada negócio tem sua realidade. Começamos pelo que mais pesa na sua rotina e crescemos a partir daí.
 </p>
 </div>
-<div class="grid cols-3">
-<article class="card reveal">
-<div class=icon-wrap><svg class=icon viewBox="0 0 24 24" aria-hidden=true><rect x=4 y=8 width=16 height=12 rx=3 /><path d="M12 8V4"/><circle cx=12 cy=3 r=1 /><circle cx=9 cy=14 r=1 /><circle cx=15 cy=14 r=1 /></svg></div>
-<h3>Agentes de IA e chatbots</h3>
-<p>Um assistente que responde dúvidas frequentes, orienta seus clientes e apoia sua equipe, inclusive fora do horário comercial.</p>
-</article>
-<article class="card reveal">
-<div class=icon-wrap><svg class=icon viewBox="0 0 24 24" aria-hidden=true><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
-<h3>Automações e integrações</h3>
-<p>Conecte as ferramentas que você já usa e deixe tarefas repetitivas rodando sozinhas, com informações organizadas e processos comerciais mais claros.</p>
-</article>
-<article class="card reveal">
-<div class=icon-wrap><svg class=icon viewBox="0 0 24 24" aria-hidden=true><circle cx=12 cy=12 r=10 /><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></div>
-<h3>Sites profissionais</h3>
-<p>Sites rápidos, responsivos e pensados para apresentar seus serviços e transformar visitantes em contatos.</p>
-</article>
-</div>
+<div class="grid service-grid"><article class="card service-card"><span class="service-number">01</span><h3>Agentes de IA</h3><p>Responda dúvidas e encaminhe oportunidades mesmo fora do horário comercial.</p><a class="service-link" data-wa="ia" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20saber%20mais%20sobre%20Agentes%20de%20IA%20da%20J%20Reis%20Tecnologia." target="_blank" rel="noopener noreferrer">Conversar sobre esta solução <span aria-hidden="true">↗</span></a></article><article class="card service-card"><span class="service-number">02</span><h3>Automações e integrações</h3><p>Reduza tarefas repetitivas e conecte ferramentas para organizar seus processos.</p><a class="service-link" data-wa="automacao" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20saber%20mais%20sobre%20Automa%C3%A7%C3%B5es%20e%20integra%C3%A7%C3%B5es%20da%20J%20Reis%20Tecnologia." target="_blank" rel="noopener noreferrer">Conversar sobre esta solução <span aria-hidden="true">↗</span></a></article><article class="card service-card"><span class="service-number">03</span><h3>Sites profissionais</h3><p>Apresente seus serviços com páginas responsivas e caminhos claros para contato.</p><a class="service-link" data-wa="sites" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20saber%20mais%20sobre%20Sites%20profissionais%20da%20J%20Reis%20Tecnologia." target="_blank" rel="noopener noreferrer">Conversar sobre esta solução <span aria-hidden="true">↗</span></a></article><article class="card service-card"><span class="service-number">04</span><h3>Chatbots</h3><p>Organize o primeiro atendimento com respostas e fluxos definidos para seu negócio.</p><a class="service-link" data-wa="chatbots" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20saber%20mais%20sobre%20Chatbots%20da%20J%20Reis%20Tecnologia." target="_blank" rel="noopener noreferrer">Conversar sobre esta solução <span aria-hidden="true">↗</span></a></article></div>
 <p class="also reveal">
 <strong>Também desenvolvemos soluções personalizadas</strong> para organizar leads e acompanhar oportunidades de venda.
 </p>
 </div>
 </section>
-<section class=alt id=como-funciona>
+<section id="experiencia" class="alt"><div class="container"><span class="eyebrow">Experimente antes de contratar</span><h2 class="section-title">J Reis AI Experience</h2><p class="section-description">Escolha um segmento e teste um exemplo de atendimento. Esta demonstração usa respostas programadas, sem IA conectada, sem coleta de dados e sem reservas reais.</p><div class="experience-grid"><div class="card"><h3>Qual é seu segmento?</h3><div class="demo-options" role="group" aria-label="Segmento"><button type="button" data-segment="salao" aria-pressed="true">Salão de beleza</button><button type="button" data-segment="clinica" aria-pressed="false">Clínica</button><button type="button" data-segment="restaurante" aria-pressed="false">Restaurante</button><button type="button" data-segment="loja" aria-pressed="false">Loja</button></div><p class="cta-note">Não informe dados pessoais. Nenhuma mensagem é enviada.</p><noscript><p>Ative o JavaScript para experimentar a simulação.</p></noscript></div><div class="card demo-chat"><h3 id="demo-title">Salão de beleza</h3><div id="demo-log" role="log" aria-live="polite" aria-label="Conversa simulada"><p class="demo-reply">Olá! Como posso ajudar você hoje?</p></div><div id="demo-actions" class="demo-options"></div><button type="button" id="demo-reset" class="service-link">Reiniciar conversa</button><a class="service-link" data-wa="demo" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Testei%20a%20demonstra%C3%A7%C3%A3o%20e%20gostaria%20de%20uma%20solu%C3%A7%C3%A3o%20para%20meu%20neg%C3%B3cio." target="_blank" rel="noopener noreferrer">Quero uma solução como esta <span aria-hidden="true">↗</span></a></div></div></div></section><section id="portfolio"><div class="container"><span class="eyebrow">Portfólio</span><h2 class="section-title">Projetos e soluções na prática</h2><p class="section-description">Conheça projetos em desenvolvimento e exemplos de aplicações. Não representam resultados comprovados de clientes.</p><div class="grid service-grid"><article class="card project-card"><div class="project-art" aria-hidden="true"><span>01</span><div class="art-window"><i></i><i></i><i></i></div><strong>WEB</strong></div><span class="project-status">Projeto em desenvolvimento</span><h3>GIO e Cia</h3><p>Site de apresentação para beleza e moda.</p><a class="service-link" data-wa="portfolio-web" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20a%20solu%C3%A7%C3%A3o%20GIO%20e%20Cia." target="_blank" rel="noopener noreferrer">Conhecer solução <span aria-hidden="true">↗</span></a></article><article class="card project-card"><div class="project-art" aria-hidden="true"><span>02</span><div class="art-window"><i></i><i></i><i></i></div><strong>IA</strong></div><span class="project-status">Demonstração</span><h3>Atendimento inteligente</h3><p>Simulação de atendimento para diferentes segmentos.</p><a class="service-link" href="#experiencia">Testar demonstração ↗</a></article><article class="card project-card"><div class="project-art" aria-hidden="true"><span>03</span><div class="art-window"><i></i><i></i><i></i></div><strong>n8n</strong></div><span class="project-status">Conceito de solução</span><h3>Automação de processos</h3><p>Organização de contatos e tarefas repetitivas com n8n.</p><a class="service-link" data-wa="portfolio-flow" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20a%20solu%C3%A7%C3%A3o%20Automa%C3%A7%C3%A3o%20de%20processos." target="_blank" rel="noopener noreferrer">Conhecer solução <span aria-hidden="true">↗</span></a></article><article class="card project-card"><div class="project-art" aria-hidden="true"><span>04</span><div class="art-window"><i></i><i></i><i></i></div><strong>NFC</strong></div><span class="project-status">Conceito de solução</span><h3>Avaliações por NFC</h3><p>Acesso simplificado à página de avaliação de um negócio.</p><a class="service-link" data-wa="portfolio-nfc" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20a%20solu%C3%A7%C3%A3o%20Avalia%C3%A7%C3%B5es%20por%20NFC." target="_blank" rel="noopener noreferrer">Conhecer solução <span aria-hidden="true">↗</span></a></article></div></div></section><section class=alt id=como-funciona>
 <div class=container>
 <div class="center reveal">
 <span class=eyebrow>Como funciona</span>
@@ -272,7 +261,7 @@ Falar pelo WhatsApp agora
 <footer>
 <div class="container footer-inner">
 <span>© <span id=year>2026</span> J Reis Tecnologia. Todos os direitos reservados.</span>
-<a href="privacidade.html">Política de privacidade</a>
+<a href="#servicos">Serviços</a><a href="#portfolio">Projetos</a><a href="privacidade.html">Política de privacidade</a>
 </div>
 </footer>
 <a class=whatsapp-float data-wa=floating aria-label="Falar pelo WhatsApp" href="https://wa.me/5513992117985?text=Ol%C3%A1%21%20Quero%20meu%20diagn%C3%B3stico%20gratuito%20com%20a%20J%20Reis%20Tecnologia." target=_blank rel="noopener noreferrer">
