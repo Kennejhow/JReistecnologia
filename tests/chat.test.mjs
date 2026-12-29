@@ -130,7 +130,7 @@ test("chat explicitly labels generative and budget exhaustion without pretending
     e["demo-input"].value="Quanto custa a manicure?";
     e["demo-form"].emit("submit");
     await new Promise(r=>setImmediate(r));
-    assert.match(e["demo-mode"].textContent,/Gemma 4/);
+    assert.match(e["demo-mode"].textContent,/GPT-6 Luna/);
     assert.equal(e["demo-log"].children.at(-1).textContent,"Manicure custa R$ 35.");
     e["demo-actions"].children[0].click();
     await new Promise(r=>setImmediate(r));

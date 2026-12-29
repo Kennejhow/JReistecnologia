@@ -157,7 +157,11 @@ async function send(message, focusInput) {
     if(["ai","screened"].includes(result.mode)) aiSession=true;
     add(result.reply, "demo-reply");
     renderSuggestions(Array.isArray(result.suggestions) && result.suggestions.every(x=>typeof x==="string") ? result.suggestions : scenarios[segment].options);
-    status.textContent = result.mode === "ai" ? "Gemma 4 — simulação com dados fictícios" : result.mode === "screened" ? "Orientação de segurança, sem chamada à IA" : result.mode === "scripted" ? "n8n — resposta programada, sem IA" : "Teste integrado — resposta programada";
+    if(result.mode==="ai"){
+      if(assistant) assistant.textContent=({salao:"Sofia",clinica:"Clara",restaurante:"Bia",loja:"Lia"})[segment]+" · assistente virtual de demonstração";
+      if(guidePanel)guidePanel.hidden=true;
+    }
+    status.textContent = result.mode === "ai" ? "GPT-6 Luna — simulação com dados fictícios" : result.mode === "screened" ? "Orientação de segurança, sem chamada à IA" : result.mode === "scripted" ? "n8n — resposta programada, sem IA" : "Teste integrado — resposta programada";
   } catch {
     if (currentGeneration === generation) {
       add("Não foi possível conectar à API. Você pode reiniciar ou testar no modo local.", "demo-reply");

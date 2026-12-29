@@ -16,4 +16,4 @@ Veja [guia de teste](teste-integrado.md) e [README da API](../api/README.md). A 
 
 
 ## Opção generativa, por autorização posterior
-A API via Pix e o Gemma 4 12B foram preparados em um workflow separado e inativo. Ver [guia de configuração, segurança e orçamento](fase-3-generativa.md). O modo público continua gratuito no navegador até aprovação de integração e publicação.
+A API via Pix e o GPT-6 Luna foram preparados em um workflow separado e inativo. Ver [guia de configuração, segurança e orçamento](fase-3-generativa.md). O modo público continua gratuito no navegador até aprovação de integração e publicação.

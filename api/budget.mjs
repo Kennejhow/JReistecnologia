@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 export const APP_CAP_BRL = 18; // R$2 below the user's approved R$20 ceiling.
-const INPUT_MICRO = 1.10; // conservative vs Gemma R$0.74 / million
-const OUTPUT_MICRO = 1.10; // conservative vs Gemma R$0.65 / million
+const INPUT_MICRO = 1.10; // conservative vs Luna R$0.77 / million (cache write R$0.96)
+const OUTPUT_MICRO = 4.50; // conservative vs Luna R$3.83 / million
 export function costMicros(input,output) {
   if(!Number.isSafeInteger(input)||!Number.isSafeInteger(output)||input<0||output<0)throw Error("invalid_usage");
   return Math.ceil(input*INPUT_MICRO+output*OUTPUT_MICRO);
@@ -37,7 +37,7 @@ export function openBudget(path=fileURLToPath(new URL("./.budget.sqlite",import.
       if(!reservation||!usage)return false;
       let amount;
       try {amount=costMicros(usage.input_tokens,usage.output_tokens);}catch{return false;}
-      if(amount===0)return false;
+      if(amount===0||amount>reservation.amount)return false;
       const result=settle.run(amount,reservation.id);
       return Number(result.changes)===1;
     },

@@ -29,7 +29,7 @@ function validEndpoint() {
   if ((!isAI && mode !== "n8n") || (isAI && !budget) || !endpoint || !secret) return false;
   try {
     const url = new URL(endpoint);
-    return (!isAI || url.pathname === "/webhook/jreis-demo-gemma") && !url.username && !url.password && (url.protocol === "https:"
+    return (!isAI || url.pathname === "/webhook/jreis-demo-luna") && !url.username && !url.password && (url.protocol === "https:"
       || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)));
   } catch { return false; }
 }
@@ -172,8 +172,8 @@ const server = http.createServer(async (req, res) => {
           throw Error("usage_missing_or_invalid");
         }
         // Reconcile successful requests only. Keep the full reservation for errors/timeouts.
-        if(!budget.settle(reservation,usage))throw Error("budget_reconcile_failed");
         if(usage.input_tokens>inputBound)throw Error("input_boundary_exceeded");
+        if(!budget.settle(reservation,usage))throw Error("budget_reconcile_failed");
         const reply=data.reply.slice(0,600);
         session.history=cleanHistory([...history,{role:"user",content:message},{role:"assistant",content:reply}],body.segment);
         return send(res,200,{ok:true,reply,suggestions:defaultSuggestions(body.segment),mode:"ai",session:id});
