@@ -1,6 +1,7 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
-import { scenarios, getReply, getSessionLimit } from "../assets/js/demo-replies.mjs";
+import { scenarios, getSessionLimit } from "../assets/js/demo-replies.mjs";
+import { advanceConversation, cleanState } from "../assets/js/salon-flow.mjs";
 
 const mode = process.env.DEMO_MODE || "disabled";
 const endpoint = process.env.N8N_WEBHOOK_URL;
@@ -123,23 +124,29 @@ const server = http.createServer(async (req, res) => {
     if (!session || session.segment !== body.segment || session.ip !== ip) {
       if (sessions.size >= 1000) return send(res, 429, { ok: false, error: "limit" });
       id = randomUUID();
-      session = { segment: body.segment, ip, count: 0, expires: now + ttl, busy: false };
+      session = { segment: body.segment, ip, state: body.segment === "salao" ? cleanState(null) : null, count: 0, expires: now + ttl, busy: false };
       sessions.set(id, session);
     }
     if (session.count >= getSessionLimit(body.segment) || session.busy) return send(res, 429, { ok: false, error: "session_limit" });
     session.count++;
     session.busy = true;
     try {
-      if (isMock) return send(res, 200, { ok: true, reply: getReply(body.segment, message), mode: "mock", session: id });
+      if (isMock) {
+        const next = advanceConversation(body.segment, message, session.state);
+        session.state = next.state;
+        return send(res, 200, { ok: true, reply: next.reply, suggestions: next.suggestions, mode: "mock", session: id });
+      }
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-JReis-Secret": secret },
-        body: JSON.stringify({ segment: body.segment, message }),
+        body: JSON.stringify({ segment: body.segment, message, ...(body.segment === "salao" ? {state: session.state} : {}) }),
         signal: AbortSignal.timeout(15000),
         redirect: "error"
       });
       const data = await readUpstream(response);
-      return send(res, 200, { ok: true, reply: data.reply, mode: data.mode, session: id });
+      session.state = body.segment === "salao" ? cleanState(data.state) : null;
+      const suggestions = Array.isArray(data.suggestions) ? data.suggestions.filter(value => typeof value === "string" && value.trim() && value.length <= 80).slice(0, 4) : [];
+      return send(res, 200, { ok: true, reply: data.reply, suggestions, mode: data.mode, session: id });
     } finally {
       session.expires = Date.now() + ttl;
       session.busy = false;

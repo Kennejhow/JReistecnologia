@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { runInNewContext } from "node:vm";
 import { scenarios, getReply } from "../assets/js/demo-replies.mjs";
+import { advanceConversation, cleanState } from "../assets/js/salon-flow.mjs";
 
 test("four profiles, accent-insensitive typed replies and unknown inputs", () => {
   assert.equal(Object.keys(scenarios).length, 4);
@@ -53,7 +54,7 @@ test("API mock, preflight, validation, session isolation, rate limits", async t 
     assert.equal(first.status, 200);
     const result = await first.json();
     assert.equal(result.mode,"mock");
-    assert.equal(result.reply,getReply(segment,profile.options[0]));
+    assert.equal(result.reply,advanceConversation(segment,profile.options[0],null).reply);
     assert.ok(result.session);
     if (segment === "salao") {
       for (let i=1;i<30;i++) assert.equal((await request(url,{segment,message:"Oi",session:result.session})).status,200);
@@ -86,10 +87,10 @@ test("n8n workflow has only three nodes; scripted replies match all local rules"
   for (const [segment, profile] of Object.entries(scenarios)) {
     for (const example of profile.examples) {
       assert.equal(getReply(segment,example.question),example.reply);
-      assert.deepEqual(runRules({segment,message:example.question}),{ok:true,reply:example.reply,mode:"scripted"});
+      assert.deepEqual(runRules({segment,message:example.question}),{ok:true,...advanceConversation(segment,example.question,null),mode:"scripted"});
     }
     for (const message of ["Oi!", ...profile.options, "texto desconhecido", "Quanto custa?", "10h"]) {
-      assert.deepEqual(runRules({segment,message}), {ok:true, reply:getReply(segment,message), mode:"scripted"});
+      assert.deepEqual(runRules({segment,message}), {ok:true, ...advanceConversation(segment,message,null), mode:"scripted"});
     }
   }
   for (const invalid of [null, {}, {segment:"__proto__",message:"Oi"}, {segment:"loja",message:" "}, {segment:"salao",message:"x".repeat(301)}]) {
@@ -97,7 +98,7 @@ test("n8n workflow has only three nodes; scripted replies match all local rules"
   }
 });
 
-test("API n8n mode sends only segment/message to authenticated local webhook; rejects AI mode", async t => {
+test("API n8n mode sends only message and enumerated session state; rejects AI mode", async t => {
   let requests=0;
   const webhook=createServer(async (req,res) => {
     try {
@@ -107,7 +108,8 @@ test("API n8n mode sends only segment/message to authenticated local webhook; re
       const chunks=[];
       for await(const c of req) chunks.push(c);
       const body=JSON.parse(Buffer.concat(chunks).toString());
-      assert.deepEqual(Object.keys(body).sort(),["message","segment"]);
+      assert.deepEqual(Object.keys(body).sort(),body.segment==="salao"?["message","segment","state"]:["message","segment"]);
+      if(body.segment==="salao")assert.deepEqual(body.state,cleanState(body.state));
       requests++;
       res.writeHead(200,{"Content-Type":"application/json"});
       const result=runRules(body);
@@ -128,9 +130,49 @@ test("API n8n mode sends only segment/message to authenticated local webhook; re
     assert.equal(res.status,200);
     const result=await res.json();
     assert.equal(result.mode,"scripted");
-    assert.equal(result.reply,getReply(segment,profile.options[0]));
+    assert.equal(result.reply,advanceConversation(segment,profile.options[0],null).reply);
     assert.ok(result.session);
   }
   assert.equal((await request(url,{segment:"salao",message:"modo-invalido"})).status,502);
-  assert.equal(requests,5);
+  let session="";
+  for(const [message,pattern] of [["Quero agendar uma manicure",/manicure/i],["De manhã",/manicure.*10h/i],["Pode sim",/Agendamento simulado concluído.*manicure.*10h/i]]){
+    const res=await request(url,{segment:"salao",message,session});
+    assert.equal(res.status,200);const data=await res.json();assert.match(data.reply,pattern);session=data.session;
+  }
+  assert.equal(requests,8);
+});
+
+test("salon conversation: preserves service, day and time; confirms only on yes",()=>{
+  let state=cleanState(null);
+  const ask=(message)=>{const r=advanceConversation("salao",message,state);state=r.state;return r;};
+  assert.match(ask("Quero agendar uma manicure").reply,/manicure.*R\$ 35/i);
+  assert.equal(state.service,"manicure");
+  assert.match(ask("De manhã").reply,/confirmar.*manicure.*10h/i);
+  assert.equal(state.phase,"confirm");
+  assert.doesNotMatch(ask("Não").reply,/concluído/);
+  assert.notEqual(state.phase,"done");
+  assert.match(ask("15h").reply,/confirmar.*manicure.*15h/i);
+  assert.match(ask("Pode sim").reply,/Agendamento simulado concluído.*manicure.*15h/i);
+  assert.equal(state.phase,"done");
+  assert.match(ask("Não quero cancelar").reply,/Nenhum cancelamento/i);
+  assert.match(ask("Quero falar com uma pessoa de verdade").reply,/equipe/i);
+});
+test("salon conversation: new schedule, reschedule, explicit cancel and invalid slots",()=>{
+  let state=cleanState(null);
+  const ask=(message)=>{const r=advanceConversation("salao",message,state);state=r.state;return r;};
+  assert.match(ask("10h").reply,/Qual serviço/i);
+  assert.match(ask("Manicure").reply,/manicure.*10h/i);
+  assert.match(ask("Não quero remarcar, quero cancelar").reply,/cancelar manicure/i);
+  assert.equal(state.action,"cancel");
+  assert.match(ask("Só cancelar mesmo").reply,/Cancelamento simulado concluído/);
+  assert.match(ask("Preciso remarcar o corte de amanhã às 10h").reply,/quinta.*14h.*sexta.*11h/i);
+  assert.match(ask("Qui 14h").reply,/confirmar.*corte.*quinta.*14h/i);
+  assert.match(ask("Confirmar").reply,/Remarcação simulada concluída/);
+  state=cleanState(null);
+  assert.match(ask("Tem vaga sábado?").reply,/Qual serviço/i);
+  assert.equal(state.day,"sabado");
+  assert.match(ask("Manicure").reply,/sábado/i);
+  assert.match(ask("18h").reply,/não está disponível/);
+  assert.notEqual(state.phase,"done");
+  assert.match(ask("15h").reply,/sábado.*15h/i);
 });

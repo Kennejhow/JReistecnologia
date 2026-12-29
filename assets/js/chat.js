@@ -1,4 +1,5 @@
-import { scenarios, getReply, getSessionLimit, guideBlocks } from "./demo-replies.mjs?v=3-salao";
+import { scenarios, getReply, getSessionLimit, guideBlocks } from "./demo-replies.mjs?v=4-chat";
+import { advanceConversation, cleanState } from "./salon-flow.mjs?v=4-chat";
 
 const form = document.getElementById("demo-form");
 const input = document.getElementById("demo-input");
@@ -11,12 +12,15 @@ const guidePanel = document.getElementById("demo-guide-panel");
 const guide = document.getElementById("demo-guide");
 const segments = [...document.querySelectorAll("[data-segment]")];
 const submitButton = form?.querySelector("button");
+const assistant = document.getElementById("demo-assistant");
+const sideTip = document.getElementById("demo-side-tip");
 const endpoint = "http://127.0.0.1:8787/api/demo";
 const remote = ["localhost", "127.0.0.1"].includes(location.hostname)
   && new URLSearchParams(location.search).get("demo") === "integrado";
-const defaultStatus = remote ? "Teste integrado local — use apenas dados fictícios." : "Modo local — respostas programadas.";
+const defaultStatus = remote ? "Teste integrado local — use apenas dados fictícios." : "Simulação — respostas programadas, sem envio de dados.";
 let segment = "salao", count = 0, session = "", generation = 0, controller = null;
 let quickButtons = [];
+let conversationState = cleanState(null);
 let guideButtons = [];
 
 function add(text, kind) {
@@ -36,18 +40,9 @@ function syncControls() {
   }
 }
 
-function reset() {
-  generation++;
-  controller?.abort();
-  controller = null;
-  session = "";
-  count = 0;
-  input.value = "";
-  title.textContent = scenarios[segment].title;
-  log.replaceChildren();
+function renderSuggestions(questions) {
   actions.replaceChildren();
-  add(getReply(segment, "Oi!"), "demo-reply");
-  quickButtons = scenarios[segment].options.map(question => {
+  quickButtons = questions.slice(0,4).map(question => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = question;
@@ -55,6 +50,24 @@ function reset() {
     actions.append(button);
     return button;
   });
+}
+function reset() {
+  generation++;
+  controller?.abort();
+  controller = null;
+  session = "";
+  count = 0;
+  conversationState = cleanState(null);
+  input.value = "";
+  title.textContent = scenarios[segment].title;
+  log.replaceChildren();
+  actions.replaceChildren();
+  add(getReply(segment, "Oi!"), "demo-reply");
+  if(assistant) assistant.textContent = segment==="salao" ? "Sofia · assistente virtual de demonstração" : "Assistente virtual de demonstração";
+  if(sideTip) sideTip.textContent = segment==="salao" ? "Experimente marcar uma manicure, escolher um horário e confirmar. A assistente lembra o que você escolheu na conversa." : "Faça uma pergunta sobre o negócio ou experimente as sugestões.";
+  const opening = advanceConversation(segment,"Oi!",conversationState);
+  conversationState = opening.state;
+  renderSuggestions(opening.suggestions);
   guideButtons = [];
   if (guidePanel && guide) {
     guidePanel.hidden = false;
@@ -81,11 +94,17 @@ function reset() {
       button.type = "button";
       button.className = "demo-guide-question";
       button.textContent = question;
-      button.addEventListener("click", () => send(question, false));
+      button.addEventListener("click", () => { send(question, false); if (typeof log.scrollIntoView === "function") log.scrollIntoView({block:"nearest",behavior:"auto"}); });
+      const reference = document.createElement("details");
+      reference.className = "demo-guide-reference";
+      const summary = document.createElement("summary");
+      summary.textContent = "Ver resposta de referência";
       const answer = document.createElement("p");
       answer.textContent = reply;
+      reference.append(summary);
+      reference.append(answer);
       item.append(button);
-      item.append(answer);
+      item.append(reference);
       list.append(item);
       return button;
     });
@@ -101,7 +120,10 @@ async function send(message, focusInput) {
   add(text, "demo-user");
   if (focusInput) input.value = "";
   if (!remote) {
-    add(getReply(segment, text), "demo-reply");
+    const next = advanceConversation(segment,text,conversationState);
+    conversationState = next.state;
+    add(next.reply, "demo-reply");
+    renderSuggestions(next.suggestions);
     syncControls();
     if (focusInput && count < getSessionLimit(segment)) input.focus();
     return;
@@ -124,6 +146,7 @@ async function send(message, focusInput) {
       || typeof result.session !== "string" || !["mock", "scripted"].includes(result.mode)) throw new Error("API");
     session = result.session;
     add(result.reply, "demo-reply");
+    renderSuggestions(Array.isArray(result.suggestions) && result.suggestions.every(x=>typeof x==="string") ? result.suggestions : scenarios[segment].options);
     status.textContent = result.mode === "scripted" ? "n8n — resposta programada, sem IA" : "Teste integrado — resposta programada";
   } catch {
     if (currentGeneration === generation) {

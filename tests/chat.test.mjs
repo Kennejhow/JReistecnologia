@@ -56,10 +56,10 @@ test("chat: local typed input and quick buttons share reset, limit and segment",
       }
       const guideItem=guideItems[1];
       assert.ok(guideItem.children[0].textContent);
-      assert.ok(guideItem.children[1].textContent);
+      assert.ok(guideItem.children[1].children[1].textContent);
       if (i===0) {
         guideItem.children[0].click();
-        assert.equal(e["demo-log"].children.at(-1).textContent,guideItem.children[1].textContent);
+        assert.equal(e["demo-log"].children.at(-1).textContent,guideItem.children[1].children[1].textContent);
         e["demo-reset"].click();
         const fullGuide=e["demo-guide"].children.flatMap(group=>group.children.at(-1).children);
         fullGuide.forEach(item=>item.children[0].click());

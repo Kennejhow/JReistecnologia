@@ -1,6 +1,6 @@
 # Roteiro de perguntas e respostas — J Reis AI Experience
 
-Todos os valores, horários e serviços são fictícios. Os quatro atendimentos funcionam com regras programadas, sem chamadas a modelos de IA. Não solicite dados pessoais. Não há agendamentos, pagamentos ou pedidos reais.
+Todos os valores, horários e serviços são fictícios. Os quatro atendimentos funcionam com regras programadas, sem chamadas a modelos de IA. Não solicite dados pessoais. Não há agendamentos, pagamentos ou pedidos reais. No salão, as respostas abaixo são referências: o chat contextual pergunta o serviço ou horário que estiver faltando, e pede confirmação antes de simular uma ação. O roteiro não substitui a conversa.
 
 ## Salão de beleza
 

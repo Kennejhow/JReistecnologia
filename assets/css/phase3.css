@@ -24,3 +24,45 @@
 .demo-guide-group { padding: 8px 0; }
 .demo-guide-group h4 { color: #f5f7ff; font-size: .95rem; margin: 8px 0 4px; }
 .demo-guide-group ol { padding-left: 20px; margin: 0; }
+
+/* Conversational experience: chat is primary, reference material is secondary. */
+.demo-picker-label { color: #93c5fd; font-weight: 700; margin-bottom: .5rem; }
+.demo-sectors { grid-template-columns: repeat(4,minmax(0,1fr)); margin: 0 0 1.25rem; gap: 8px; }
+.demo-experience { grid-template-columns: minmax(0,1.65fr) minmax(0,1fr); align-items: start; gap: 20px; }
+.demo-chat { padding: 0; overflow: hidden; background: #101a2e; border-radius: 20px; }
+.demo-chat-header { display: flex; align-items: center; gap: 12px; padding: 16px; background: #182b47; border-bottom: 1px solid #30476b; }
+.demo-avatar { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #2563eb; color: white; font-weight: 800; }
+.demo-chat-header h3 { margin: 0; font-size: 1.05rem; line-height: 1.4; }
+.demo-chat-header p { margin: 0; font-size: .83rem; color: #b9c8dd; }
+.demo-reset { margin-left: auto; background: transparent; color: #c4ddff; border: 1px solid #526d92; border-radius: 9px; min-height: 42px; padding: 7px 12px; font: inherit; font-size: .82rem; cursor: pointer; }
+.demo-chat #demo-log { box-sizing: border-box; min-height: 350px; height: clamp(350px,49vh,520px); margin: 0; border-radius: 0; padding: 20px 16px; gap: 16px; background: #0b1323; }
+.demo-chat .demo-reply { align-self: flex-start; max-width: 86%; width: fit-content; border-radius: 4px 15px 15px 15px; background: #233650; color: #f5f7ff; line-height: 1.55; }
+.demo-chat .demo-user { max-width: 86%; width: fit-content; border-radius: 15px 4px 15px 15px; background: #1d4ed8; color: white; line-height: 1.55; }
+.demo-chat .demo-reply,.demo-chat .demo-user { font-size: .96rem; white-space: pre-wrap; animation: demo-appear .18s ease-out; }
+@keyframes demo-appear { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+.demo-chat-controls { padding: 14px 16px; border-top: 1px solid #30476b; background: #121e33; }
+.demo-suggestion-label { font-size: .8rem; color: #b9c8dd; margin: 0 0 7px; }
+.demo-suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.demo-suggestions button { flex: 0 1 auto; border-radius: 99px; padding: 7px 13px; min-height: 40px; font-size: .85rem; text-align: left; background: #1a2c49; color: #d5e6ff; border: 1px solid #425e8a; }
+.demo-input-row { display: flex; flex-direction: row; align-items: stretch; }
+.demo-input-label { font-size: .82rem; }
+.demo-form { margin: 0; }
+.demo-form input { background: #0b1323; border-radius: 20px; padding: 12px 15px; }
+.demo-form .button { border-radius: 20px; width: auto; flex-shrink: 0; padding: 10px 18px; }
+.demo-mode { margin: 8px 0 0; font-size: .76rem; color: #b9c8dd; }
+.demo-side h3 { font-size: 1.2rem; margin: 6px 0 12px; }
+.demo-side-checklist { margin: 15px 0; padding: 12px; border-radius: 12px; background: #101a2e; }
+.demo-side-checklist p { margin: 5px 0; font-size: .9rem; color: #d0dcef; }
+.demo-side-checklist p::before { content: "✓"; color: #6ee7b7; margin-right: 8px; font-weight: 800; }
+.demo-side .demo-guide { margin-top: 12px; }
+.demo-side .demo-guide-reference { background: transparent; border: 0; margin: 4px 0 0; }
+.demo-side .demo-guide-reference summary { padding: 4px 0; font-size: .8rem; color: #a6c7f9; }
+.demo-side .demo-guide-reference summary::after { font-size: .9rem; }
+.demo-side .demo-guide-reference p { padding: 7px 0 0; }
+.demo-lead { padding-top: 18px; margin-top: 18px; border-top: 1px solid #30476b; }
+.demo-lead h4 { color: #f5f7ff; font-size: 1.05rem; margin-bottom: 7px; }
+.demo-lead p { font-size: .92rem; margin-bottom: 14px; }
+.demo-lead .demo-cta { width: 100%; text-align: center; }
+@media(max-width: 850px) { .demo-experience { grid-template-columns: 1fr; } .demo-sectors { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 420px) { .demo-chat-header { padding: 13px 10px; gap: 8px; } .demo-avatar{width: 36px;height:36px;} .demo-chat-header p{font-size:.73rem;} .demo-chat #demo-log{height: 400px;min-height: 310px;max-height: 58vh;padding: 16px 10px;} .demo-chat-controls{padding: 12px 10px;} .demo-form .button{padding: 10px 12px;} .demo-reset{padding:7px 8px;} }
+@media(prefers-reduced-motion:reduce){.demo-chat .demo-reply,.demo-chat .demo-user{animation:none}}
