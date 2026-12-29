@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createStaging } from "./staging.mjs";
 import { randomUUID } from "node:crypto";
 import { scenarios, getSessionLimit } from "../assets/js/demo-replies.mjs";
 import { advanceConversation, cleanState } from "../assets/js/salon-flow.mjs";
@@ -9,6 +10,7 @@ const endpoint = process.env.N8N_WEBHOOK_URL;
 const secret = process.env.N8N_WEBHOOK_SECRET;
 const origin = process.env.SITE_ORIGIN || "http://127.0.0.1:8080";
 const port = Number(process.env.PORT || 8787);
+const staging = createStaging(process.env);
 const sessions = new Map();
 const limits = new Map();
 const ttl = 15 * 60 * 1000;
@@ -83,6 +85,14 @@ async function readUpstream(response, expectedMode = "scripted") {
 }
 
 const server = http.createServer(async (req, res) => {
+  if(staging){
+    if(!staging.authorize(req,res))return;
+    if(req.url==="/healthz")return send(res,200,{ok:true,configured:isMock||validEndpoint()});
+    if(req.url!=="/api/demo"){
+      try{if(await staging.serve(req,res))return;}catch{return send(res,500,{ok:false,error:"static_unavailable"});}
+      return send(res,404,{ok:false,error:"not_found"});
+    }
+  }
   if (req.headers.origin !== origin) return send(res, 403, { ok: false, error: "origin" });
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
@@ -199,4 +209,4 @@ const server = http.createServer(async (req, res) => {
 });
 server.requestTimeout = 20000;
 server.headersTimeout = 10000;
-server.listen(port, "127.0.0.1", () => console.log("J Reis API local: " + server.address().port));
+server.listen(port, staging?"0.0.0.0":"127.0.0.1", () => console.log("J Reis API local: " + server.address().port));

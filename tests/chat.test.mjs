@@ -138,3 +138,26 @@ test("chat explicitly labels generative and budget exhaustion without pretending
     assert.match(e["demo-mode"].textContent,/indisponível/);
   }finally{globalThis.fetch=prior;}
 });
+
+test("private hosted chat uses same-origin authenticated requests and the selected persona",async()=>{
+  const {elements:e,segments}=fixture(false);
+  globalThis.document.querySelector=()=>({content:"same-origin"});
+  const prior=globalThis.fetch;
+  let request;
+  globalThis.fetch=async(url,options)=>{
+    request={url,options};
+    return {ok:true,json:async()=>({ok:true,mode:"ai",reply:"A avaliação custa R$ 100.",session:"one",suggestions:["Quero agendar avaliação"]})};
+  };
+  try{
+    await import("../assets/js/chat.js?hosted-test");
+    segments[1].click();
+    assert.match(e["demo-log"].children[0].textContent,/Clara/);
+    assert.equal(e["demo-guide-panel"].hidden,true);
+    e["demo-actions"].children[0].click();
+    await new Promise(r=>setImmediate(r));
+    assert.equal(request.url,"/api/demo");
+    assert.equal(request.options.credentials,"same-origin");
+    assert.equal(JSON.parse(request.options.body).segment,"clinica");
+    assert.equal(e["demo-log"].children.at(-1).textContent,"A avaliação custa R$ 100.");
+  }finally{globalThis.fetch=prior;}
+});

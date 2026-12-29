@@ -14,13 +14,14 @@ const segments = [...document.querySelectorAll("[data-segment]")];
 const submitButton = form?.querySelector("button");
 const assistant = document.getElementById("demo-assistant");
 const sideTip = document.getElementById("demo-side-tip");
-const endpoint = "http://127.0.0.1:8787/api/demo";
-const remote = ["localhost", "127.0.0.1"].includes(location.hostname)
+const hosted = document.querySelector?.('meta[name="jreis-api-mode"]')?.content === "same-origin";
+const endpoint = hosted ? "/api/demo" : "http://127.0.0.1:8787/api/demo";
+const remote = hosted || ["localhost", "127.0.0.1"].includes(location.hostname)
   && new URLSearchParams(location.search).get("demo") === "integrado";
-const defaultStatus = remote ? "Teste integrado local — use apenas dados fictícios." : "Simulação — respostas programadas, sem envio de dados.";
+const defaultStatus = hosted ? "Homologação privada — GPT-6 Luna. Use apenas dados fictícios." : remote ? "Teste integrado local — use apenas dados fictícios." : "Simulação — respostas programadas, sem envio de dados.";
 let segment = "salao", count = 0, session = "", generation = 0, controller = null;
 let quickButtons = [];
-let aiSession = false;
+let aiSession = hosted;
 const sessionLimit = () => aiSession ? 10 : getSessionLimit(segment);
 let conversationState = cleanState(null);
 let guideButtons = [];
@@ -59,21 +60,22 @@ function reset() {
   controller = null;
   session = "";
   count = 0;
-  aiSession = false;
+  aiSession = hosted;
   conversationState = cleanState(null);
   input.value = "";
   title.textContent = scenarios[segment].title;
   log.replaceChildren();
   actions.replaceChildren();
-  add(getReply(segment, "Oi!"), "demo-reply");
-  if(assistant) assistant.textContent = segment==="salao" ? "Sofia · assistente virtual de demonstração" : "Assistente virtual de demonstração";
+  const personas={salao:"Sofia",clinica:"Clara",restaurante:"Bia",loja:"Lia"};
+  add(hosted?"Olá! Sou "+personas[segment]+". Como posso ajudar?":getReply(segment, "Oi!"), "demo-reply");
+  if(assistant) assistant.textContent = hosted ? personas[segment]+" · assistente virtual de demonstração" : segment==="salao" ? "Sofia · assistente virtual de demonstração" : "Assistente virtual de demonstração";
   if(sideTip) sideTip.textContent = segment==="salao" ? "Experimente marcar uma manicure, escolher um horário e confirmar. A assistente lembra o que você escolheu na conversa." : "Faça uma pergunta sobre o negócio ou experimente as sugestões.";
   const opening = advanceConversation(segment,"Oi!",conversationState);
   conversationState = opening.state;
-  renderSuggestions(opening.suggestions);
+  renderSuggestions(hosted?({salao:["Quero agendar","Quanto custa?","Quais serviços?"],clinica:["Quero agendar avaliação","Quanto custa a limpeza?","Aceita convênio?"],restaurante:["Ver cardápio","Reservar uma mesa","Vocês fazem delivery?"],loja:["Quais produtos?","Tem camiseta preta M?","Como funciona a entrega?"]})[segment]:opening.suggestions);
   guideButtons = [];
   if (guidePanel && guide) {
-    guidePanel.hidden = false;
+    guidePanel.hidden = hosted;
     guide.replaceChildren();
     let list = null;
     let currentBlock;
@@ -140,7 +142,7 @@ async function send(message, focusInput) {
   try {
     const response = await fetch(endpoint, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      credentials: "omit", signal: current.signal,
+      credentials: hosted ? "same-origin" : "omit", signal: current.signal,
       body: JSON.stringify({ segment, message: text, session })
     });
     const result = await response.json();
@@ -164,7 +166,7 @@ async function send(message, focusInput) {
     status.textContent = result.mode === "ai" ? "GPT-6 Luna — simulação com dados fictícios" : result.mode === "screened" ? "Orientação de segurança, sem chamada à IA" : result.mode === "scripted" ? "n8n — resposta programada, sem IA" : "Teste integrado — resposta programada";
   } catch {
     if (currentGeneration === generation) {
-      add("Não foi possível conectar à API. Você pode reiniciar ou testar no modo local.", "demo-reply");
+      add("Não foi possível conectar à API. Tente novamente depois de reiniciar a conversa.", "demo-reply");
       status.textContent = "Falha de conexão; nenhuma resposta do servidor foi confirmada.";
     }
   } finally {
