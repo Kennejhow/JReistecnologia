@@ -2,7 +2,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { scenarios, getSessionLimit } from "../assets/js/demo-replies.mjs";
 import { advanceConversation, cleanState } from "../assets/js/salon-flow.mjs";
-import { buildGenerationRequest, cleanHistory, blockedMessage, defaultSuggestions, MAX_AI_TURNS, MAX_OUTPUT_TOKENS } from "./generative.mjs";
+import { buildGenerationRequest, cleanHistory, blockedMessage, defaultSuggestions, MAX_AI_TURNS, MAX_OUTPUT_TOKENS, AI_MODEL } from "./generative.mjs";
 
 const mode = process.env.DEMO_MODE || "disabled";
 const endpoint = process.env.N8N_WEBHOOK_URL;
@@ -29,7 +29,7 @@ function validEndpoint() {
   if ((!isAI && mode !== "n8n") || (isAI && !budget) || !endpoint || !secret) return false;
   try {
     const url = new URL(endpoint);
-    return (!isAI || url.pathname === "/webhook/jreis-demo-generativo") && !url.username && !url.password && (url.protocol === "https:"
+    return (!isAI || url.pathname === "/webhook/jreis-demo-gemma") && !url.username && !url.password && (url.protocol === "https:"
       || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)));
   } catch { return false; }
 }
@@ -166,6 +166,7 @@ const server = http.createServer(async (req, res) => {
         if(aiResponse.status===402)return send(res,503,{ok:false,error:"credit_exhausted"});
         const data = await readUpstream(aiResponse,"ai");
         const usage=data.usage;
+        if(data.model !== AI_MODEL) throw Error("unexpected_model");
         if(!usage||!Number.isSafeInteger(usage.input_tokens)||!Number.isSafeInteger(usage.output_tokens)
           ||usage.input_tokens<1||usage.output_tokens<1||usage.output_tokens>MAX_OUTPUT_TOKENS){
           throw Error("usage_missing_or_invalid");

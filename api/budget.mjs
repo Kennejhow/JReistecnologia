@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 export const APP_CAP_BRL = 18; // R$2 below the user's approved R$20 ceiling.
-const INPUT_MICRO = 1.10; // conservative vs R$0.77 / million, including cache write margin
-const OUTPUT_MICRO = 4.50; // conservative vs R$3.83 / million
+const INPUT_MICRO = 1.10; // conservative vs Gemma R$0.74 / million
+const OUTPUT_MICRO = 1.10; // conservative vs Gemma R$0.65 / million
 export function costMicros(input,output) {
   if(!Number.isSafeInteger(input)||!Number.isSafeInteger(output)||input<0||output<0)throw Error("invalid_usage");
   return Math.ceil(input*INPUT_MICRO+output*OUTPUT_MICRO);

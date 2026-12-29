@@ -157,7 +157,7 @@ async function send(message, focusInput) {
     if(["ai","screened"].includes(result.mode)) aiSession=true;
     add(result.reply, "demo-reply");
     renderSuggestions(Array.isArray(result.suggestions) && result.suggestions.every(x=>typeof x==="string") ? result.suggestions : scenarios[segment].options);
-    status.textContent = result.mode === "ai" ? "IA generativa — simulação com dados fictícios" : result.mode === "screened" ? "Orientação de segurança, sem chamada à IA" : result.mode === "scripted" ? "n8n — resposta programada, sem IA" : "Teste integrado — resposta programada";
+    status.textContent = result.mode === "ai" ? "Gemma 4 — simulação com dados fictícios" : result.mode === "screened" ? "Orientação de segurança, sem chamada à IA" : result.mode === "scripted" ? "n8n — resposta programada, sem IA" : "Teste integrado — resposta programada";
   } catch {
     if (currentGeneration === generation) {
       add("Não foi possível conectar à API. Você pode reiniciar ou testar no modo local.", "demo-reply");
