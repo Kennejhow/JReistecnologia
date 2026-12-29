@@ -66,7 +66,7 @@ async function readUpstream(response) {
   } finally { reader.releaseLock(); }
   const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   if (data.ok !== true || typeof data.reply !== "string" || !data.reply.trim()
-    || data.reply.length > 1500 || !["ai", "setup"].includes(data.mode)) throw new Error("upstream_format");
+    || data.reply.length > 1500 || data.mode !== "scripted") throw new Error("upstream_format");
   return data;
 }
 
@@ -123,7 +123,7 @@ const server = http.createServer(async (req, res) => {
     if (!session || session.segment !== body.segment || session.ip !== ip) {
       if (sessions.size >= 1000) return send(res, 429, { ok: false, error: "limit" });
       id = randomUUID();
-      session = { segment: body.segment, ip, history: [], count: 0, expires: now + ttl, busy: false };
+      session = { segment: body.segment, ip, count: 0, expires: now + ttl, busy: false };
       sessions.set(id, session);
     }
     if (session.count >= 10 || session.busy) return send(res, 429, { ok: false, error: "session_limit" });
@@ -134,15 +134,11 @@ const server = http.createServer(async (req, res) => {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-JReis-Secret": secret },
-        body: JSON.stringify({ segment: body.segment, message, history: session.history }),
+        body: JSON.stringify({ segment: body.segment, message }),
         signal: AbortSignal.timeout(15000),
         redirect: "error"
       });
       const data = await readUpstream(response);
-      if (data.mode === "ai") {
-        session.history.push({ role: "user", content: message }, { role: "assistant", content: data.reply });
-        session.history = session.history.slice(-6);
-      }
       return send(res, 200, { ok: true, reply: data.reply, mode: data.mode, session: id });
     } finally {
       session.expires = Date.now() + ttl;

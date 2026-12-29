@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { runInNewContext } from "node:vm";
 import { scenarios, getReply } from "../assets/js/demo-replies.mjs";
 
 test("four profiles, accent-insensitive typed replies and unknown inputs", () => {
@@ -16,9 +19,10 @@ test("four profiles, accent-insensitive typed replies and unknown inputs", () =>
   assert.match(getReply("__proto__", "oi"), /válido/);
 });
 
-async function launch(t, mode) {
+async function launch(t, mode, config = {}) {
   const env = { ...process.env, PORT: "0", DEMO_MODE: mode, SITE_ORIGIN: "http://127.0.0.1:8080" };
   delete env.N8N_WEBHOOK_URL; delete env.N8N_WEBHOOK_SECRET;
+  Object.assign(env, config);
   const child = spawn(process.execPath, ["api/server.mjs"], { env, stdio: ["ignore", "pipe", "inherit"] });
   t.after(() => child.kill());
   const [line] = await once(child.stdout, "data");
@@ -58,4 +62,64 @@ test("API mock, preflight, validation, session isolation, rate limits", async t 
 test("API disabled by default; no paid call", async t => {
   const url = await launch(t,"disabled");
   assert.equal((await request(url,{segment:"salao",message:"Oi"})).status,503);
+});
+
+const workflow = JSON.parse(await readFile(new URL("../workflows/jreis-demo.json", import.meta.url), "utf8"));
+const code = workflow.nodes.find(node => node.type === "n8n-nodes-base.code").parameters.jsCode;
+function runRules(body) {
+  const result = runInNewContext("(function () { " + code + "\n})()", { $json: { body } }, { timeout: 1000 });
+  return JSON.parse(JSON.stringify(result[0].json));
+}
+test("n8n workflow has only three nodes; scripted replies match all local rules", () => {
+  assert.equal(workflow.active, false);
+  assert.deepEqual(workflow.nodes.map(node => node.type), [
+    "n8n-nodes-base.webhook", "n8n-nodes-base.code", "n8n-nodes-base.respondToWebhook"
+  ]);
+  assert.equal(workflow.nodes[0].parameters.authentication, "headerAuth");
+  for (const [segment, profile] of Object.entries(scenarios)) {
+    for (const message of ["Oi!", ...profile.options, "texto desconhecido", "Quanto custa?", "10h"]) {
+      assert.deepEqual(runRules({segment,message}), {ok:true, reply:getReply(segment,message), mode:"scripted"});
+    }
+  }
+  for (const invalid of [null, {}, {segment:"__proto__",message:"Oi"}, {segment:"loja",message:" "}, {segment:"salao",message:"x".repeat(301)}]) {
+    assert.deepEqual(runRules(invalid), {ok:false,error:"invalid_request"});
+  }
+});
+
+test("API n8n mode sends only segment/message to authenticated local webhook; rejects AI mode", async t => {
+  let requests=0;
+  const webhook=createServer(async (req,res) => {
+    try {
+      assert.equal(req.headers["x-jreis-secret"],"fake-test-secret");
+      assert.equal(req.method,"POST");
+      assert.equal(req.url,"/webhook/jreis-demo-programado");
+      const chunks=[];
+      for await(const c of req) chunks.push(c);
+      const body=JSON.parse(Buffer.concat(chunks).toString());
+      assert.deepEqual(Object.keys(body).sort(),["message","segment"]);
+      requests++;
+      res.writeHead(200,{"Content-Type":"application/json"});
+      const result=runRules(body);
+      // Old or unexpected model response must not be accepted.
+      if(body.message==="modo-invalido") result.mode="ai";
+      res.end(JSON.stringify(result));
+    } catch {res.writeHead(500).end();}
+  });
+  webhook.listen(0,"127.0.0.1");
+  await once(webhook,"listening");
+  t.after(()=>webhook.close());
+  const url=await launch(t,"n8n",{
+    N8N_WEBHOOK_URL:"http://127.0.0.1:"+webhook.address().port+"/webhook/jreis-demo-programado",
+    N8N_WEBHOOK_SECRET:"fake-test-secret"
+  });
+  for (const [segment, profile] of Object.entries(scenarios)) {
+    const res=await request(url,{segment,message:profile.options[0]});
+    assert.equal(res.status,200);
+    const result=await res.json();
+    assert.equal(result.mode,"scripted");
+    assert.equal(result.reply,getReply(segment,profile.options[0]));
+    assert.ok(result.session);
+  }
+  assert.equal((await request(url,{segment:"salao",message:"modo-invalido"})).status,502);
+  assert.equal(requests,5);
 });

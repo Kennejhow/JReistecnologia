@@ -1,14 +1,13 @@
-# Fase 3 — preparação e validação local
+# Fase 3 — demonstração exclusivamente programada
 
-A branch integra a versão mais recente do site oficial, incluindo o botão circular WhatsApp sem Instagram. O modo público padrão continua gratuito, com quatro segmentos, mensagens digitadas, perguntas rápidas e etiquetas explícitas de simulação. Nenhuma mensagem é transmitida no modo local. O modo integrado pode ser testado localmente sem Docker ou API paga (ver [teste integrado](teste-integrado.md)).
+A versão da Fase 3 usa quatro segmentos, perguntas rápidas e mensagens livres com respostas por regras de palavras-chave. A simulação pública padrão continua rodando no navegador e não envia mensagens. O modo de teste n8n usa a mesma tabela de respostas, sem chamadas a modelos de IA e sem credenciais de OpenAI. A integração anterior foi removida da branch; o histórico Git a preserva.
 
-## n8n e OpenAI
-Dois workflows separados, inativos, com Header Auth a configurar, sem credenciais. O workflow OpenAI continua preparado, com modelo a confirmar na conta, limite de tokens, instruções restritas e sem ferramentas. O backend local gerencia sessões temporárias e limitações; o teste mock não acessa o provedor. Veja [API](../api/README.md) e [OpenAI](openai.md).
+## Workflow n8n
+Importe [jreis-demo.json](../workflows/jreis-demo.json). O fluxo Webhook → Code → Respond to Webhook valida o segmento e a mensagem, seleciona uma resposta fictícia, e retorna JSON. Não há ações reais, agendamentos, solicitações médicas, pedidos ou pagamentos. O webhook requer Header Auth com segredo configurado somente no n8n e no servidor local. Não enviar dados pessoais.
 
-## Antes de disponibilizar IA real
-- Importar e validar os workflows na versão instalada de n8n.
-- Configurar credenciais e modelo disponível, aprovar orçamento e testar com dados fictícios.
-- Configurar backend HTTPS protegido, limites persistentes, política de retenção e documentação de privacidade.
-- Validar o deploy e a acessibilidade/desempenho em ambiente publicado; aprovar publicação na main.
+## Validação
+- Testes locais de regras, API, frontend simulado e código do workflow: `node --test`.
+- O teste com a instância real do n8n é feito com dados fictícios, após importar e configurar Header Auth.
+- Antes de integrar ao site público, validar a aparência em navegador, configurar backend HTTPS e controles persistentes, revisar privacidade e obter aprovação para publicação.
 
-Não há deploy de IA real nem cobrança autorizada nesta revisão.
+Veja [guia de teste](teste-integrado.md) e [README da API](../api/README.md). A simulação não usa IA paga em nenhum modo.

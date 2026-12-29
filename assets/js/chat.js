@@ -84,14 +84,14 @@ async function send(message, focusInput) {
     const result = await response.json();
     if (currentGeneration !== generation) return;
     if (!response.ok || result.ok !== true || typeof result.reply !== "string"
-      || typeof result.session !== "string" || !["mock", "setup", "ai"].includes(result.mode)) throw new Error("API");
+      || typeof result.session !== "string" || !["mock", "scripted"].includes(result.mode)) throw new Error("API");
     session = result.session;
     add(result.reply, "demo-reply");
-    status.textContent = result.mode === "ai" ? "Resposta gerada por IA" : "Teste integrado — resposta simulada";
+    status.textContent = result.mode === "scripted" ? "n8n — resposta programada, sem IA" : "Teste integrado — resposta programada";
   } catch {
     if (currentGeneration === generation) {
       add("Não foi possível conectar à API. Você pode reiniciar ou testar no modo local.", "demo-reply");
-      status.textContent = "Falha de conexão; nenhuma resposta de IA foi confirmada.";
+      status.textContent = "Falha de conexão; nenhuma resposta do servidor foi confirmada.";
     }
   } finally {
     clearTimeout(timer);

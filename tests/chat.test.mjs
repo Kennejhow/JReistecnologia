@@ -85,9 +85,10 @@ test("chat: integrated request, safe text rendering and stale response cancellat
     assert.equal(requests.length,2);
     assert.equal(JSON.parse(requests[1].body).segment,"clinica");
     assert.equal(JSON.parse(requests[1].body).session,"");
-    resolve({ok:true,json:async()=>({ok:true,reply:"<b>Texto, não HTML</b>",session:"new",mode:"mock"})});
+    resolve({ok:true,json:async()=>({ok:true,reply:"<b>Texto, não HTML</b>",session:"new",mode:"scripted"})});
     await new Promise(r=>setImmediate(r));
     assert.equal(e["demo-log"].children.at(-1).textContent,"<b>Texto, não HTML</b>");
     assert.equal(e["demo-form"].button.disabled,false);
+    assert.match(e["demo-mode"].textContent,/n8n.*resposta programada, sem IA/);
   } finally { globalThis.fetch=prior; }
 });

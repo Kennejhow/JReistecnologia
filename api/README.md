@@ -1,10 +1,16 @@
-# API intermediária — protótipo local
-Requer Node.js 22+. Sem dependências npm. Execute a partir da raiz do repo:
+# API intermediária — demonstração programada
+Requer Node.js 22+. Sem dependências npm. Para teste sem n8n, execute da raiz do repositório:
 `node --env-file=api/.env.test api/server.mjs`.
-O mock não usa serviços externos. Para o teste integrado, veja [o guia](../docs/teste-integrado.md).
+Esse modo usa a mesma tabela de respostas no backend, sem serviços externos.
 
-Para testes futuros no n8n, copie api/.env.example para api/.env (não versionar), mantenha o servidor vinculado a 127.0.0.1, configure SITE_ORIGIN e o webhook e selecione DEMO_MODE=n8n explicitamente. Configure Header Auth no n8n (X-JReis-Secret). A API permanece desativada por padrão sem configuração explícita. O workflow provisório usa /webhook/jreis-demo-mock e o workflow OpenAI /webhook/jreis-demo; ambos são inativos e requerem credenciais próprias. Não use credenciais reais nos testes mock.
+## Teste com n8n
+O workflow `workflows/jreis-demo.json` possui apenas Webhook, Code (validação e regras locais), Respond to Webhook. Não existe nó de IA, chamada de modelo ou necessidade de credencial de IA.
 
-POST /api/demo: {segment,message,session?}; resposta {ok,reply,mode,session}. Sessão aleatória, vinculada ao segmento e IP; expira após 15 minutos, até 6 mensagens de histórico somente para respostas de IA. Limites locais: 10 mensagens por sessão, 20 requisições por IP/15 min, 100 globais/hora, 5 simultâneas. Corpo de entrada até 4096 bytes; saída do webhook até 8192 bytes e timeout de 15 s. Nenhuma mensagem registrada em logs pela API. O reinício do processo limpa memória.
+1. Importe o workflow na instância local do n8n. Configure uma credencial Header Auth no Webhook: nome `X-JReis-Secret`, valor um segredo local. Não versionar.
+2. Ative/publique apenas este workflow na sua instância de teste; o caminho de produção é `/webhook/jreis-demo-programado`.
+3. Copie api/.env.example para api/.env. Configure `DEMO_MODE=n8n`, `N8N_WEBHOOK_URL=http://127.0.0.1:5678/webhook/jreis-demo-programado`, `N8N_WEBHOOK_SECRET` igual ao da credencial. Execute `node --env-file=api/.env api/server.mjs`.
+4. Abra `http://127.0.0.1:8080/?demo=integrado#experiencia` com o servidor estático iniciado. O rótulo “n8n — resposta programada, sem IA” aparece quando a API recebe resposta válida.
 
-**Não é um backend pronto para publicação.** CORS não autentica clientes; IP local não diferencia visitantes reais. Antes de produção: HTTPS, proxy confiável, limites persistentes e distribuídos, orçamento de consumo, autenticação, monitoramento, privacidade, retenção n8n, testes reais e autorização. Não expor o processo diretamente à internet.
+A API fica desativada por padrão e só escuta 127.0.0.1. POST /api/demo: {segment,message,session?}; resposta {ok,reply,mode,session}. Sessão aleatória e sem histórico de conversas, vinculada ao segmento e IP, com expiração de 15 minutos. Limites locais: 10 mensagens por sessão, 20 requisições por IP/15 min, 100 globais/hora, 5 simultâneas. Corpo até 4096 bytes, saída do webhook até 8192 bytes, timeout de 15 s. API só aceita retorno `scripted` do n8n; o modo mock não contata nenhum webhook. O reinício do processo limpa memória.
+
+Não expor o n8n ou o processo diretamente à internet. Antes de produção: HTTPS, proxy confiável, limites persistentes e distribuídos, monitoramento, privacidade e política de retenção. CORS não autentica clientes. Não registrar mensagens em logs; confirmar configurações de execução do workflow antes de publicar. Nenhuma cobrança de modelo; eventual hospedagem pode ter custo.
