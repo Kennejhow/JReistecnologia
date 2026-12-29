@@ -1,0 +1,3 @@
+# Fechamento técnico Fase 1
+
+Verificações estáticas: PNG 1200×630, sintaxe JS, IDs e âncoras, canonical, sitemap, política de privacidade, CSP e referrer. CSP restringe conexões externas e formulários nesta versão estática; revisar antes de integrar API. GitHub Pages não permite configurar todos os cabeçalhos HTTP por arquivo; frame-ancestors não funciona em meta CSP. robots.txt deve estar na raiz do domínio, não na subpasta do projeto. Pendentes: Lighthouse em navegador real, confirmação de deploy, revisão da política pelo responsável e Search Console. Não afirmar conformidade LGPD ou pontuação Lighthouse sem evidência.
