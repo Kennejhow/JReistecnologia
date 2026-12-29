@@ -14,7 +14,7 @@ class Element {
 }
 
 function fixture(remote) {
-  const elements = Object.fromEntries(["demo-form","demo-input","demo-log","demo-title","demo-actions","demo-mode","demo-reset"].map(id => [id,new Element()]));
+  const elements = Object.fromEntries(["demo-form","demo-input","demo-log","demo-title","demo-actions","demo-mode","demo-reset","demo-guide-panel","demo-guide"].map(id => [id,new Element()]));
   elements["demo-form"].button = new Element();
   const segments = ["salao","clinica","restaurante","loja"].map(segment => {
     const el = new Element(); el.dataset.segment = segment; return el;
@@ -46,10 +46,20 @@ test("chat: local typed input and quick buttons share reset, limit and segment",
       e["demo-actions"].children[0].click();
       assert.equal(e["demo-log"].children.length,5);
       assert.ok(e["demo-title"].textContent);
+      assert.equal(e["demo-guide-panel"].hidden,false);
+      assert.ok(e["demo-guide"].children.length>=9);
+      const guideItem=e["demo-guide"].children[1];
+      assert.ok(guideItem.children[0].textContent);
+      assert.ok(guideItem.children[1].textContent);
+      if (i===0) {
+        guideItem.children[0].click();
+        assert.equal(e["demo-log"].children.at(-1).textContent,guideItem.children[1].textContent);
+      }
       if(i===3) {
         for(let j=0;j<8;j++)e["demo-actions"].children[0].click();
         assert.equal(e["demo-form"].button.disabled,true);
         assert.equal(e["demo-actions"].children.every(el=>el.disabled),true);
+        assert.equal(e["demo-guide"].children.every(el=>el.children[0].disabled),true);
         e["demo-reset"].click();
         assert.equal(e["demo-log"].children.length,1);
         assert.equal(e["demo-form"].button.disabled,false);

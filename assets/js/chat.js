@@ -1,4 +1,4 @@
-import { scenarios, getReply } from "./demo-replies.mjs";
+import { scenarios, getReply } from "./demo-replies.mjs?v=3-roteiro";
 
 const form = document.getElementById("demo-form");
 const input = document.getElementById("demo-input");
@@ -7,6 +7,8 @@ const title = document.getElementById("demo-title");
 const actions = document.getElementById("demo-actions");
 const status = document.getElementById("demo-mode");
 const resetButton = document.getElementById("demo-reset");
+const guidePanel = document.getElementById("demo-guide-panel");
+const guide = document.getElementById("demo-guide");
 const segments = [...document.querySelectorAll("[data-segment]")];
 const submitButton = form?.querySelector("button");
 const maxMessages = 10;
@@ -16,6 +18,7 @@ const remote = ["localhost", "127.0.0.1"].includes(location.hostname)
 const defaultStatus = remote ? "Teste integrado local — use apenas dados fictícios." : "Modo local — respostas programadas.";
 let segment = "salao", count = 0, session = "", generation = 0, controller = null;
 let quickButtons = [];
+let guideButtons = [];
 
 function add(text, kind) {
   const paragraph = document.createElement("p");
@@ -28,7 +31,7 @@ function add(text, kind) {
 function syncControls() {
   const disabled = controller !== null || count >= maxMessages;
   submitButton.disabled = disabled;
-  quickButtons.forEach(button => { button.disabled = disabled; });
+  [...quickButtons, ...guideButtons].forEach(button => { button.disabled = disabled; });
   if (count >= maxMessages && !controller) {
     status.textContent = "Limite de 10 mensagens atingido. Reinicie a conversa para continuar.";
   }
@@ -44,7 +47,7 @@ function reset() {
   title.textContent = scenarios[segment].title;
   log.replaceChildren();
   actions.replaceChildren();
-  add("Olá! Como posso ajudar você hoje?", "demo-reply");
+  add(getReply(segment, "Oi!"), "demo-reply");
   quickButtons = scenarios[segment].options.map(question => {
     const button = document.createElement("button");
     button.type = "button";
@@ -53,6 +56,25 @@ function reset() {
     actions.append(button);
     return button;
   });
+  guideButtons = [];
+  if (guidePanel && guide) {
+    guidePanel.hidden = false;
+    guide.replaceChildren();
+    guideButtons = scenarios[segment].examples.map(({ question, reply }) => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "demo-guide-question";
+      button.textContent = question;
+      button.addEventListener("click", () => send(question, false));
+      const answer = document.createElement("p");
+      answer.textContent = reply;
+      item.append(button);
+      item.append(answer);
+      guide.append(item);
+      return button;
+    });
+  }
   status.textContent = defaultStatus;
   syncControls();
 }

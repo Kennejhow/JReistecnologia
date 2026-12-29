@@ -77,6 +77,10 @@ test("n8n workflow has only three nodes; scripted replies match all local rules"
   ]);
   assert.equal(workflow.nodes[0].parameters.authentication, "headerAuth");
   for (const [segment, profile] of Object.entries(scenarios)) {
+    for (const example of profile.examples) {
+      assert.equal(getReply(segment,example.question),example.reply);
+      assert.deepEqual(runRules({segment,message:example.question}),{ok:true,reply:example.reply,mode:"scripted"});
+    }
     for (const message of ["Oi!", ...profile.options, "texto desconhecido", "Quanto custa?", "10h"]) {
       assert.deepEqual(runRules({segment,message}), {ok:true, reply:getReply(segment,message), mode:"scripted"});
     }
