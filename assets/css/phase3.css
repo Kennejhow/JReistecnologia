@@ -66,3 +66,14 @@
 @media(max-width: 850px) { .demo-experience { grid-template-columns: 1fr; } .demo-sectors { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width: 420px) { .demo-chat-header { padding: 13px 10px; gap: 8px; } .demo-avatar{width: 36px;height:36px;} .demo-chat-header p{font-size:.73rem;} .demo-chat #demo-log{height: 400px;min-height: 310px;max-height: 58vh;padding: 16px 10px;} .demo-chat-controls{padding: 12px 10px;} .demo-form .button{padding: 10px 12px;} .demo-reset{padding:7px 8px;} }
 @media(prefers-reduced-motion:reduce){.demo-chat .demo-reply,.demo-chat .demo-user{animation:none}}
+
+/* Contextual commercial CTA: one clear action, before the optional test guide. */
+.demo-lead { padding: 17px; margin: 18px 0 16px; border: 1px solid #425e8a; border-radius: 14px; background: #14243e; }
+.demo-lead .demo-lead-kicker { font-size: .72rem; line-height: 1.4; display: block; margin-bottom: 9px; color: #a6c7f9; }
+.demo-lead h4 { font-size: 1.08rem; line-height: 1.35; margin-bottom: 9px; }
+.demo-lead p { font-size: .95rem; line-height: 1.55; }
+.demo-lead .demo-cta { display:flex; align-items:center; justify-content:center; min-height:48px; padding:12px 14px; white-space:normal; }
+.demo-lead .demo-lead-note { margin: 10px 0 0; text-align:center; font-size:.84rem; color:#c0cde2; }
+.demo-lab-link { margin-top: 16px; font-size:.875rem; }
+.demo-lab-link a { color:#a6c7f9; text-decoration:underline; }
+.demo-lab-link p { margin:5px 0 0; color:#b4c0d6; }

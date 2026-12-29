@@ -161,3 +161,27 @@ test("private hosted chat uses same-origin authenticated requests and the select
     assert.equal(e["demo-log"].children.at(-1).textContent,"A avaliação custa R$ 100.");
   }finally{globalThis.fetch=prior;}
 });
+
+test("CTA follows selected segment and never includes conversation content",async()=>{
+  const {elements:e,segments}=fixture(false);
+  for(const id of ["demo-lead-title","demo-lead-benefit","demo-lead-link"])e[id]=new Element();
+  const prior=globalThis.fetch;globalThis.fetch=()=>{throw Error("unexpected network")};
+  try{
+    await import("../assets/js/chat.js?cta-context");
+    for(const [i,niche] of ["salão de beleza","clínica odontológica","restaurante","loja de roupas"].entries()){
+      segments[i].click();
+      const link=e["demo-lead-link"];
+      const url=new URL(link.attributes.href);
+      assert.equal(url.origin,"https://wa.me");
+      assert.equal(url.pathname,"/5513992117985");
+      assert.equal(link.attributes["data-wa"],"demo-"+segments[i].dataset.segment);
+      assert.ok(url.searchParams.get("text").includes(niche));
+      assert.ok(url.searchParams.get("text").includes("diagnóstico gratuito"));
+      assert.ok(e["demo-lead-title"].textContent);
+      e["demo-input"].value="Mensagem privada exemplo";
+      e["demo-form"].emit("submit");
+      assert.equal(link.attributes.href,url.href);
+      assert.ok(!url.searchParams.get("text").includes("Mensagem privada exemplo"));
+    }
+  }finally{globalThis.fetch=prior;}
+});

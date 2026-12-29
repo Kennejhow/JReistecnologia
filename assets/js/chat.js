@@ -54,7 +54,28 @@ function renderSuggestions(questions) {
     return button;
   });
 }
+const leadProfiles = {
+  salao:{title:"Quer um atendimento assim no seu salão?",benefit:"Veja como automatizar dúvidas sobre preços e serviços e organizar pedidos de horário.",niche:"salão de beleza"},
+  clinica:{title:"Quer organizar o atendimento da sua clínica?",benefit:"Veja como responder dúvidas administrativas, organizar consultas e encaminhar casos que exigem atenção humana.",niche:"clínica odontológica"},
+  restaurante:{title:"Quer organizar as reservas do seu restaurante?",benefit:"Veja como responder dúvidas sobre o cardápio e organizar pedidos de reserva sem interromper a equipe.",niche:"restaurante"},
+  loja:{title:"Quer dar mais agilidade ao atendimento da sua loja?",benefit:"Veja como responder dúvidas sobre produtos, tamanhos e entrega e organizar as escolhas dos clientes.",niche:"loja de roupas"}
+};
+function updateLead(){
+  const profile=leadProfiles[segment]||leadProfiles.salao;
+  const title=document.getElementById("demo-lead-title");
+  const benefit=document.getElementById("demo-lead-benefit");
+  const link=document.getElementById("demo-lead-link");
+  if(title)title.textContent=profile.title;
+  if(benefit)benefit.textContent=profile.benefit;
+  if(link){
+    const text="Olá! Vi a demonstração de atendimento para "+profile.niche+" no site da J Reis Tecnologia. Gostaria de um diagnóstico gratuito para entender como automatizar meu negócio.";
+    link.setAttribute("href","https://wa.me/5513992117985?text="+encodeURIComponent(text));
+    link.setAttribute("data-wa","demo-"+segment);
+  }
+}
+
 function reset() {
+  updateLead();
   generation++;
   controller?.abort();
   controller = null;
