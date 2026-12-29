@@ -1,0 +1,3 @@
+# Teste integrado sem Docker
+
+Requer Node.js 22+. Na raiz do repositório, execute `node tools/static-server.mjs` em um terminal e `node --env-file=api/.env.test api/server.mjs` em outro. Edite assets/js/chat-config.js localmente para enabled:true. Abra http://127.0.0.1:8080. Envie somente mensagens fictícias. O modo mock não chama n8n nem OpenAI. Não publique enabled:true. O frontend só permite conexão em localhost/127.0.0.1. Para produção será necessária revisão e configuração explícita de endpoint HTTPS e privacidade. As perguntas rápidas antigas continuam locais; apenas mensagens livres usam a API no modo integrado. Reiniciar ou mudar segmento cancela a espera no navegador, mas não garante cancelamento de processamento no servidor.
