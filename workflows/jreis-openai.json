@@ -17,7 +17,7 @@
         0,
         0
       ],
-      "webhookId": "jreis-demo-validation"
+      "webhookId": "jreis-demo"
     },
     {
       "parameters": {
@@ -232,6 +232,10 @@
   },
   "active": false,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   }
 }

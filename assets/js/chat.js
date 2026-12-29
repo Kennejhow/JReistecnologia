@@ -1,1 +1,120 @@
-(()=>{"use strict";const form=document.getElementById("demo-form"),input=document.getElementById("demo-input"),log=document.getElementById("demo-log");if(!form||!input||!log)return;form.hidden=false;let count=0,session="",generation=0,controller=null;const status=document.getElementById("demo-mode");const config=window.JREIS_CHAT_CONFIG||{};const remote=config.enabled===true&&["localhost","127.0.0.1"].includes(location.hostname)&&config.endpoint==="http://127.0.0.1:8787/api/demo";if(remote)status.textContent="Teste integrado local — use apenas dados fictícios.";function cancel(){generation++;controller?.abort();controller=null;session="";form.querySelector("button").disabled=false;}const profiles={salao:[[/preço|valor|quanto|custa/i,"Os valores dependem do serviço. A equipe pode confirmar uma tabela atualizada."],[/agend|horário|reserv/i,"A equipe pode confirmar horários. Nenhuma reserva é realizada aqui."]],clinica:[[/consulta|agend|marcar/i,"A equipe pode orientar sobre agendamento e especialidades. Não envie informações de saúde."],[/horário|funciona/i,"O horário ilustrativo é de segunda a sexta, das 8h às 18h."]],restaurante:[[/cardápio|comida|prato/i,"Exemplo de cardápio: massas, pratos executivos e sobremesas."],[/reserv|mesa/i,"A equipe pode confirmar disponibilidade. Não realizamos reservas nesta simulação."]],loja:[[/produto|estoque/i,"A equipe pode confirmar categorias e estoque."],[/compr|entrega|pagamento/i,"A equipe pode confirmar condições de compra e entrega."]]};function add(t,k){const p=document.createElement("p");p.className=k;p.textContent=t;log.append(p);log.scrollTop=log.scrollHeight}form.addEventListener("submit",async e=>{e.preventDefault();const q=input.value.trim();if(!q||q.length>300||controller)return;if(count>=10){document.getElementById("demo-mode").textContent="Limite local de 10 mensagens atingido. Reinicie a demonstração.";return}count++;const key=document.querySelector("[data-segment][aria-pressed=true]")?.dataset.segment||"salao";add(q,"demo-user");input.value="";if(remote){const g=generation;controller=new AbortController();const current=controller;const timer=setTimeout(()=>current.abort(),18000);form.querySelector("button").disabled=true;status.textContent="Aguardando resposta da API…";try{const r=await fetch(config.endpoint,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",body:JSON.stringify({segment:key,message:q,session}),signal:current.signal});const v=await r.json();if(!r.ok||v.ok!==true||typeof v.reply!=="string"||!["mock","setup","ai"].includes(v.mode))throw Error("api");if(g!==generation)return;session=v.session||"";add(v.reply,"demo-reply");status.textContent=v.mode==="ai"?"Resposta gerada por IA": "Teste integrado — resposta simulada";}catch(e){if(g===generation){add("API indisponível. Reinicie ou volte ao modo local na configuração.","demo-reply");status.textContent="Falha de conexão; nenhuma resposta de IA confirmada.";}}finally{clearTimeout(timer);if(g===generation){controller=null;form.querySelector("button").disabled=false;input.focus()}}return;}const match=profiles[key]?.find(([r])=>r.test(q));add(match?.[1]||"Esta demonstração usa respostas programadas. Experimente perguntar sobre serviços, horários ou atendimento.","demo-reply");input.value="";input.focus()});document.getElementById("demo-reset")?.addEventListener("click",()=>{cancel();count=0;input.value="";status.textContent=remote?"Teste integrado local — use apenas dados fictícios.":"Modo local — respostas programadas."});document.querySelectorAll("[data-segment]").forEach(b=>b.addEventListener("click",()=>{cancel();count=0;input.value="";status.textContent=remote?"Teste integrado local — use apenas dados fictícios.":"Modo local — respostas programadas."}));})();
+import { scenarios, getReply } from "./demo-replies.mjs";
+
+const form = document.getElementById("demo-form");
+const input = document.getElementById("demo-input");
+const log = document.getElementById("demo-log");
+const title = document.getElementById("demo-title");
+const actions = document.getElementById("demo-actions");
+const status = document.getElementById("demo-mode");
+const resetButton = document.getElementById("demo-reset");
+const segments = [...document.querySelectorAll("[data-segment]")];
+const submitButton = form?.querySelector("button");
+const maxMessages = 10;
+const endpoint = "http://127.0.0.1:8787/api/demo";
+const remote = ["localhost", "127.0.0.1"].includes(location.hostname)
+  && new URLSearchParams(location.search).get("demo") === "integrado";
+const defaultStatus = remote ? "Teste integrado local — use apenas dados fictícios." : "Modo local — respostas programadas.";
+let segment = "salao", count = 0, session = "", generation = 0, controller = null;
+let quickButtons = [];
+
+function add(text, kind) {
+  const paragraph = document.createElement("p");
+  paragraph.className = kind;
+  paragraph.textContent = text;
+  log.append(paragraph);
+  log.scrollTop = log.scrollHeight;
+}
+
+function syncControls() {
+  const disabled = controller !== null || count >= maxMessages;
+  submitButton.disabled = disabled;
+  quickButtons.forEach(button => { button.disabled = disabled; });
+  if (count >= maxMessages && !controller) {
+    status.textContent = "Limite de 10 mensagens atingido. Reinicie a conversa para continuar.";
+  }
+}
+
+function reset() {
+  generation++;
+  controller?.abort();
+  controller = null;
+  session = "";
+  count = 0;
+  input.value = "";
+  title.textContent = scenarios[segment].title;
+  log.replaceChildren();
+  actions.replaceChildren();
+  add("Olá! Como posso ajudar você hoje?", "demo-reply");
+  quickButtons = scenarios[segment].options.map(question => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = question;
+    button.addEventListener("click", () => send(question, false));
+    actions.append(button);
+    return button;
+  });
+  status.textContent = defaultStatus;
+  syncControls();
+}
+
+async function send(message, focusInput) {
+  const text = message.trim();
+  if (!text || text.length > 300 || controller || count >= maxMessages) return;
+  count++;
+  add(text, "demo-user");
+  if (focusInput) input.value = "";
+  if (!remote) {
+    add(getReply(segment, text), "demo-reply");
+    syncControls();
+    if (focusInput && count < maxMessages) input.focus();
+    return;
+  }
+  const currentGeneration = generation;
+  const current = new AbortController();
+  controller = current;
+  syncControls();
+  const timer = setTimeout(() => current.abort(), 18000);
+  status.textContent = "Aguardando resposta da API…";
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "omit", signal: current.signal,
+      body: JSON.stringify({ segment, message: text, session })
+    });
+    const result = await response.json();
+    if (currentGeneration !== generation) return;
+    if (!response.ok || result.ok !== true || typeof result.reply !== "string"
+      || typeof result.session !== "string" || !["mock", "setup", "ai"].includes(result.mode)) throw new Error("API");
+    session = result.session;
+    add(result.reply, "demo-reply");
+    status.textContent = result.mode === "ai" ? "Resposta gerada por IA" : "Teste integrado — resposta simulada";
+  } catch {
+    if (currentGeneration === generation) {
+      add("Não foi possível conectar à API. Você pode reiniciar ou testar no modo local.", "demo-reply");
+      status.textContent = "Falha de conexão; nenhuma resposta de IA foi confirmada.";
+    }
+  } finally {
+    clearTimeout(timer);
+    if (currentGeneration === generation) {
+      controller = null;
+      syncControls();
+      if (focusInput && count < maxMessages) input.focus();
+    }
+  }
+}
+
+if (form && input && log && title && actions && status && submitButton) {
+  form.hidden = false;
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    send(input.value, true);
+  });
+  resetButton?.addEventListener("click", reset);
+  segments.forEach(button => button.addEventListener("click", () => {
+    if (!Object.hasOwn(scenarios, button.dataset.segment)) return;
+    segment = button.dataset.segment;
+    segments.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    reset();
+  }));
+  reset();
+}

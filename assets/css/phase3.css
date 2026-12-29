@@ -1,1 +1,10 @@
-.demo-form{display:grid;gap:8px;margin:12px 0}.demo-form[hidden]{display:none}.demo-form input{min-width:0;width:100%;font:inherit;color:#f5f7ff;background:#0b1020;border:1px solid #52678d;border-radius:10px;padding:12px}.demo-form input:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}.demo-form label{font-size:.85rem;color:#b4c0d6}.demo-form button{justify-self:start}
+.demo-form { display: grid; gap: 8px; margin: 12px 0; }
+.demo-form[hidden] { display: none; }
+.demo-input-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.demo-form input { min-width: 0; flex: 1; width: 100%; font: inherit; color: #f5f7ff; background: #0b1020; border: 1px solid #52678d; border-radius: 10px; padding: 12px; }
+.demo-form input:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.demo-form label { font-size: .85rem; color: #b4c0d6; }
+.demo-form button { min-height: 44px; }
+.demo-options button:disabled, .demo-form button:disabled { opacity: .65; cursor: not-allowed; transform: none; }
+#demo-log { overflow-wrap: anywhere; }
+@media (max-width: 420px) { .demo-input-row { flex-direction: column; } }

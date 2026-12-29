@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+class Element {
+  constructor() { this.children = []; this.handlers = {}; this.attributes = {}; this.dataset = {}; this.value = ""; this.textContent = ""; this.hidden = true; this.disabled = false; }
+  append(element) { this.children.push(element); }
+  replaceChildren() { this.children = []; }
+  addEventListener(type, handler) { (this.handlers[type] ??= []).push(handler); }
+  setAttribute(key, value) { this.attributes[key] = value; }
+  querySelector() { return this.button; }
+  focus() {}
+  click() { if (!this.disabled) this.emit("click"); }
+  emit(type) { for (const handler of this.handlers[type] ?? []) handler({ preventDefault() {} }); }
+}
+
+function fixture(remote) {
+  const elements = Object.fromEntries(["demo-form","demo-input","demo-log","demo-title","demo-actions","demo-mode","demo-reset"].map(id => [id,new Element()]));
+  elements["demo-form"].button = new Element();
+  const segments = ["salao","clinica","restaurante","loja"].map(segment => {
+    const el = new Element(); el.dataset.segment = segment; return el;
+  });
+  globalThis.document = {
+    getElementById: id => elements[id],
+    querySelectorAll: () => segments,
+    createElement: () => new Element()
+  };
+  globalThis.location = { hostname: remote ? "127.0.0.1" : "example.com", search: "?demo=integrado" };
+  return { elements, segments };
+}
+
+test("chat: local typed input and quick buttons share reset, limit and segment", async () => {
+  const { elements: e, segments } = fixture(false);
+  let calls=0;
+  const prior=globalThis.fetch;
+  globalThis.fetch=() => { calls++; throw Error("unexpected network"); };
+  try {
+    await import("../assets/js/chat.js?local-test");
+    assert.equal(e["demo-form"].hidden,false);
+    for (const [i, segment] of segments.entries()) {
+      segment.click();
+      assert.equal(segment.attributes["aria-pressed"],"true");
+      assert.equal(e["demo-log"].children.length,1);
+      e["demo-input"].value="Oi!";
+      e["demo-form"].emit("submit");
+      assert.match(e["demo-log"].children.at(-1).textContent,/Olá/);
+      e["demo-actions"].children[0].click();
+      assert.equal(e["demo-log"].children.length,5);
+      assert.ok(e["demo-title"].textContent);
+      if(i===3) {
+        for(let j=0;j<8;j++)e["demo-actions"].children[0].click();
+        assert.equal(e["demo-form"].button.disabled,true);
+        assert.equal(e["demo-actions"].children.every(el=>el.disabled),true);
+        e["demo-reset"].click();
+        assert.equal(e["demo-log"].children.length,1);
+        assert.equal(e["demo-form"].button.disabled,false);
+      }
+    }
+    assert.equal(calls,0);
+  } finally { globalThis.fetch=prior; }
+});
+
+test("chat: integrated request, safe text rendering and stale response cancellation",async () => {
+  const { elements:e, segments }=fixture(true);
+  const prior=globalThis.fetch;
+  let requests=[], resolve;
+  globalThis.fetch=(url,options)=> {
+    requests.push({url, ...options});
+    return new Promise(r=>{resolve=r;});
+  };
+  try {
+    await import("../assets/js/chat.js?integrated-test");
+    e["demo-actions"].children[0].click();
+    assert.equal(requests.length,1);
+    assert.equal(e["demo-form"].button.disabled,true);
+    assert.equal(e["demo-actions"].children.every(x=>x.disabled),true);
+    assert.equal(JSON.parse(requests[0].body).segment,"salao");
+    const old=resolve;
+    segments[1].click();
+    assert.equal(requests[0].signal.aborted,true);
+    old({ok:true,json:async()=>({ok:true,reply:"Resposta antiga",session:"abc",mode:"mock"})});
+    await new Promise(r=>setImmediate(r));
+    assert.equal(e["demo-log"].children.length,1);
+    e["demo-input"].value="Consulta";
+    e["demo-form"].emit("submit");
+    assert.equal(requests.length,2);
+    assert.equal(JSON.parse(requests[1].body).segment,"clinica");
+    assert.equal(JSON.parse(requests[1].body).session,"");
+    resolve({ok:true,json:async()=>({ok:true,reply:"<b>Texto, não HTML</b>",session:"new",mode:"mock"})});
+    await new Promise(r=>setImmediate(r));
+    assert.equal(e["demo-log"].children.at(-1).textContent,"<b>Texto, não HTML</b>");
+    assert.equal(e["demo-form"].button.disabled,false);
+  } finally { globalThis.fetch=prior; }
+});
