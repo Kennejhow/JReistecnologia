@@ -115,3 +115,26 @@ test("chat: integrated request, safe text rendering and stale response cancellat
     assert.match(e["demo-mode"].textContent,/n8n.*resposta programada, sem IA/);
   } finally { globalThis.fetch=prior; }
 });
+
+test("chat explicitly labels generative and budget exhaustion without pretending response", async()=>{
+  const {elements:e}=fixture(true);
+  const prior=globalThis.fetch;
+  let n=0;
+  globalThis.fetch=async()=>{
+    n++;
+    if(n===1)return {ok:true,json:async()=>({ok:true,mode:"ai",reply:"Manicure custa R$ 35.",session:"one",suggestions:["Quero agendar"]})};
+    return {ok:false,json:async()=>({ok:false,error:"budget_exhausted"})};
+  };
+  try {
+    await import("../assets/js/chat.js?generative-ui");
+    e["demo-input"].value="Quanto custa a manicure?";
+    e["demo-form"].emit("submit");
+    await new Promise(r=>setImmediate(r));
+    assert.match(e["demo-mode"].textContent,/IA generativa/);
+    assert.equal(e["demo-log"].children.at(-1).textContent,"Manicure custa R$ 35.");
+    e["demo-actions"].children[0].click();
+    await new Promise(r=>setImmediate(r));
+    assert.match(e["demo-log"].children.at(-1).textContent,/limite mensal/);
+    assert.match(e["demo-mode"].textContent,/indisponível/);
+  }finally{globalThis.fetch=prior;}
+});

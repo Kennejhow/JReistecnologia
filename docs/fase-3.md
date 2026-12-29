@@ -1,4 +1,4 @@
-# Fase 3 — demonstração exclusivamente programada
+# Fase 3 — demonstração local e integração generativa opcional
 
 A versão da Fase 3 usa quatro segmentos, perguntas rápidas e mensagens livres com respostas por regras programadas. O salão agora mantém estado temporário de serviço, data, horário e confirmação; os demais segmentos continuam com respostas programadas simples. A simulação pública padrão continua rodando no navegador e não envia mensagens. O modo de teste n8n usa a mesma tabela de respostas, sem chamadas a modelos de IA e sem credenciais de OpenAI. A integração anterior foi removida da branch; o histórico Git a preserva.
 
@@ -13,3 +13,7 @@ Importe [jreis-demo.json](../workflows/jreis-demo.json). O fluxo Webhook → Cod
 - Antes de integrar ao site público, validar a aparência em navegador, configurar backend HTTPS e controles persistentes, revisar privacidade e obter aprovação para publicação.
 
 Veja [guia de teste](teste-integrado.md) e [README da API](../api/README.md). A simulação não usa IA paga em nenhum modo.
+
+
+## Opção generativa, por autorização posterior
+A API via Pix e o GPT-6 Luna foram preparados em um workflow separado e inativo. Ver [guia de configuração, segurança e orçamento](fase-3-generativa.md). O modo público continua gratuito no navegador até aprovação de integração e publicação.

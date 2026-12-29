@@ -2,6 +2,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { scenarios, getSessionLimit } from "../assets/js/demo-replies.mjs";
 import { advanceConversation, cleanState } from "../assets/js/salon-flow.mjs";
+import { buildGenerationRequest, cleanHistory, blockedMessage, defaultSuggestions, MAX_AI_TURNS, MAX_OUTPUT_TOKENS } from "./generative.mjs";
 
 const mode = process.env.DEMO_MODE || "disabled";
 const endpoint = process.env.N8N_WEBHOOK_URL;
@@ -13,12 +14,22 @@ const limits = new Map();
 const ttl = 15 * 60 * 1000;
 let globalWindow = Date.now(), globalCount = 0, inflight = 0;
 const isMock = mode === "mock";
+const isAI = mode === "generative";
+let budget = null;
+// Requires explicit opt-in plus valid local ledger. Failure is fail-closed.
+if (isAI && process.env.AI_ENABLED === "true") {
+  try {
+    const { openBudget } = await import("./budget.mjs");
+    const cap = Number(process.env.AI_MONTHLY_CAP_BRL || "18");
+    budget = openBudget(process.env.AI_BUDGET_DB || undefined, cap);
+  } catch { console.error("AI disabled: local budget ledger unavailable or invalid."); }
+}
 
 function validEndpoint() {
-  if (mode !== "n8n" || !endpoint || !secret) return false;
+  if ((!isAI && mode !== "n8n") || (isAI && !budget) || !endpoint || !secret) return false;
   try {
     const url = new URL(endpoint);
-    return !url.username && !url.password && (url.protocol === "https:"
+    return (!isAI || url.pathname === "/webhook/jreis-demo-generativo") && !url.username && !url.password && (url.protocol === "https:"
       || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)));
   } catch { return false; }
 }
@@ -51,7 +62,7 @@ async function readBody(req) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-async function readUpstream(response) {
+async function readUpstream(response, expectedMode = "scripted") {
   if (!response.ok || !response.body) throw new Error("upstream");
   const reader = response.body.getReader();
   const chunks = [];
@@ -67,7 +78,7 @@ async function readUpstream(response) {
   } finally { reader.releaseLock(); }
   const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   if (data.ok !== true || typeof data.reply !== "string" || !data.reply.trim()
-    || data.reply.length > 1500 || data.mode !== "scripted") throw new Error("upstream_format");
+    || data.reply.length > 1500 || data.mode !== expectedMode) throw new Error("upstream_format");
   return data;
 }
 
@@ -100,7 +111,7 @@ const server = http.createServer(async (req, res) => {
     limit = { count: 0, expires: now + ttl };
     limits.set(ip, limit);
   }
-  if (limit.count >= 60 || globalCount >= 100 || inflight >= 5) {
+  if (limit.count >= (isAI ? 20 : 60) || globalCount >= 100 || inflight >= 5) {
     return send(res, 429, { ok: false, error: "limit" });
   }
   limit.count++;
@@ -124,10 +135,10 @@ const server = http.createServer(async (req, res) => {
     if (!session || session.segment !== body.segment || session.ip !== ip) {
       if (sessions.size >= 1000) return send(res, 429, { ok: false, error: "limit" });
       id = randomUUID();
-      session = { segment: body.segment, ip, state: body.segment === "salao" ? cleanState(null) : null, count: 0, expires: now + ttl, busy: false };
+      session = { segment: body.segment, ip, state: body.segment === "salao" ? cleanState(null) : null, history: [], count: 0, expires: now + ttl, busy: false };
       sessions.set(id, session);
     }
-    if (session.count >= getSessionLimit(body.segment) || session.busy) return send(res, 429, { ok: false, error: "session_limit" });
+    if (session.count >= (isAI ? MAX_AI_TURNS : getSessionLimit(body.segment)) || session.busy) return send(res, 429, { ok: false, error: "session_limit" });
     session.count++;
     session.busy = true;
     try {
@@ -135,6 +146,36 @@ const server = http.createServer(async (req, res) => {
         const next = advanceConversation(body.segment, message, session.state);
         session.state = next.state;
         return send(res, 200, { ok: true, reply: next.reply, suggestions: next.suggestions, mode: "mock", session: id });
+      }
+      if (isAI) {
+        const blocked = blockedMessage(body.segment, message);
+        if (blocked) return send(res, 200, {ok:true,reply:blocked,suggestions:defaultSuggestions(body.segment),mode:"screened",session:id});
+        // Only constrained input and recent history are passed to the fixed n8n workflow.
+        const history = cleanHistory(session.history, body.segment);
+        const providerRequest = buildGenerationRequest(body.segment,message,history);
+        // UTF-8 bytes are a conservative text-token upper bound; add chat framing margin.
+        const inputBound = Buffer.byteLength(JSON.stringify(providerRequest), "utf8") + 1024;
+        if (inputBound > 10000) return send(res, 400,{ok:false,error:"input_limit"});
+        const reservation = budget.reserve(inputBound,MAX_OUTPUT_TOKENS);
+        if (!reservation) return send(res, 429,{ok:false,error:"budget_exhausted"});
+        const aiResponse = await fetch(endpoint, {
+          method:"POST",headers:{"Content-Type":"application/json","X-JReis-Secret":secret},
+          body:JSON.stringify({segment:body.segment,message,history}),
+          signal:AbortSignal.timeout(15000),redirect:"error"
+        });
+        if(aiResponse.status===402)return send(res,503,{ok:false,error:"credit_exhausted"});
+        const data = await readUpstream(aiResponse,"ai");
+        const usage=data.usage;
+        if(!usage||!Number.isSafeInteger(usage.input_tokens)||!Number.isSafeInteger(usage.output_tokens)
+          ||usage.input_tokens<1||usage.output_tokens<1||usage.output_tokens>MAX_OUTPUT_TOKENS){
+          throw Error("usage_missing_or_invalid");
+        }
+        // Reconcile successful requests only. Keep the full reservation for errors/timeouts.
+        if(!budget.settle(reservation,usage))throw Error("budget_reconcile_failed");
+        if(usage.input_tokens>inputBound)throw Error("input_boundary_exceeded");
+        const reply=data.reply.slice(0,600);
+        session.history=cleanHistory([...history,{role:"user",content:message},{role:"assistant",content:reply}],body.segment);
+        return send(res,200,{ok:true,reply,suggestions:defaultSuggestions(body.segment),mode:"ai",session:id});
       }
       const response = await fetch(endpoint, {
         method: "POST",

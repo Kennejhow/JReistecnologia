@@ -20,6 +20,8 @@ const remote = ["localhost", "127.0.0.1"].includes(location.hostname)
 const defaultStatus = remote ? "Teste integrado local — use apenas dados fictícios." : "Simulação — respostas programadas, sem envio de dados.";
 let segment = "salao", count = 0, session = "", generation = 0, controller = null;
 let quickButtons = [];
+let aiSession = false;
+const sessionLimit = () => aiSession ? 10 : getSessionLimit(segment);
 let conversationState = cleanState(null);
 let guideButtons = [];
 
@@ -32,11 +34,11 @@ function add(text, kind) {
 }
 
 function syncControls() {
-  const disabled = controller !== null || count >= getSessionLimit(segment);
+  const disabled = controller !== null || count >= sessionLimit();
   submitButton.disabled = disabled;
   [...quickButtons, ...guideButtons].forEach(button => { button.disabled = disabled; });
-  if (count >= getSessionLimit(segment) && !controller) {
-    status.textContent = "Limite de " + getSessionLimit(segment) + " mensagens atingido. Reinicie a conversa para continuar.";
+  if (count >= sessionLimit() && !controller) {
+    status.textContent = "Limite de " + sessionLimit() + " mensagens atingido. Reinicie a conversa para continuar.";
   }
 }
 
@@ -57,6 +59,7 @@ function reset() {
   controller = null;
   session = "";
   count = 0;
+  aiSession = false;
   conversationState = cleanState(null);
   input.value = "";
   title.textContent = scenarios[segment].title;
@@ -115,7 +118,7 @@ function reset() {
 
 async function send(message, focusInput) {
   const text = message.trim();
-  if (!text || text.length > 300 || controller || count >= getSessionLimit(segment)) return;
+  if (!text || text.length > 300 || controller || count >= sessionLimit()) return;
   count++;
   add(text, "demo-user");
   if (focusInput) input.value = "";
@@ -125,7 +128,7 @@ async function send(message, focusInput) {
     add(next.reply, "demo-reply");
     renderSuggestions(next.suggestions);
     syncControls();
-    if (focusInput && count < getSessionLimit(segment)) input.focus();
+    if (focusInput && count < sessionLimit()) input.focus();
     return;
   }
   const currentGeneration = generation;
@@ -142,12 +145,19 @@ async function send(message, focusInput) {
     });
     const result = await response.json();
     if (currentGeneration !== generation) return;
+    if (["budget_exhausted","credit_exhausted"].includes(result.error)) {
+      aiSession = true;
+      add(result.error==="budget_exhausted"?"O limite mensal da demonstração com IA foi atingido. Nenhum novo crédito foi consumido.":"O saldo disponível da demonstração com IA acabou. Nenhum novo pagamento será solicitado aqui.","demo-reply");
+      status.textContent="Demonstração generativa temporariamente indisponível.";
+      return;
+    }
     if (!response.ok || result.ok !== true || typeof result.reply !== "string"
-      || typeof result.session !== "string" || !["mock", "scripted"].includes(result.mode)) throw new Error("API");
+      || typeof result.session !== "string" || !["mock", "scripted", "ai", "screened"].includes(result.mode)) throw new Error("API");
     session = result.session;
+    if(["ai","screened"].includes(result.mode)) aiSession=true;
     add(result.reply, "demo-reply");
     renderSuggestions(Array.isArray(result.suggestions) && result.suggestions.every(x=>typeof x==="string") ? result.suggestions : scenarios[segment].options);
-    status.textContent = result.mode === "scripted" ? "n8n — resposta programada, sem IA" : "Teste integrado — resposta programada";
+    status.textContent = result.mode === "ai" ? "IA generativa — simulação com dados fictícios" : result.mode === "screened" ? "Orientação de segurança, sem chamada à IA" : result.mode === "scripted" ? "n8n — resposta programada, sem IA" : "Teste integrado — resposta programada";
   } catch {
     if (currentGeneration === generation) {
       add("Não foi possível conectar à API. Você pode reiniciar ou testar no modo local.", "demo-reply");
@@ -158,7 +168,7 @@ async function send(message, focusInput) {
     if (currentGeneration === generation) {
       controller = null;
       syncControls();
-      if (focusInput && count < getSessionLimit(segment)) input.focus();
+      if (focusInput && count < sessionLimit()) input.focus();
     }
   }
 }
