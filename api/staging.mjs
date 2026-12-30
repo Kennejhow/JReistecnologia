@@ -41,7 +41,7 @@ export function createStaging(env) {
         .replace("<head>",'<head>\n<meta name="jreis-api-mode" content="same-origin">\n<meta name="robots" content="noindex,nofollow">')
         .replace("<body>",'<body>\n<div style="background:#14213a;color:#fff;text-align:center;padding:10px 16px;font:600 14px system-ui">HOMOLOGAÇÃO PRIVADA · GPT-6 Luna · use apenas dados fictícios</div>'));
     }
-    res.writeHead(200,{"Content-Type":mime[path.split(".").at(-1)],"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY","Content-Length":contents.length});
+    res.writeHead(200,{"Content-Type":mime[path.split(".").at(-1)],"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin","X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY","Content-Length":contents.length});
     res.end(req.method==="HEAD"?undefined:contents);
     return true;
   }

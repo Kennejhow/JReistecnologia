@@ -163,7 +163,8 @@ async function send(message, focusInput) {
   try {
     const response = await fetch(endpoint, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      credentials: hosted ? "same-origin" : "omit", signal: current.signal,
+      credentials: hosted ? "same-origin" : "omit",
+      ...(hosted ? { mode: "same-origin", referrerPolicy: "same-origin" } : {}), signal: current.signal,
       body: JSON.stringify({ segment, message: text, session })
     });
     const result = await response.json();

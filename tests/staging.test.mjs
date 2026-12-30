@@ -21,12 +21,13 @@ test("private staging serves site, protects API, forbids source and uses same-or
   const headers={Authorization:auth};
   assert.equal((await fetch(base+"/")).status,401);
   assert.equal((await fetch(base+"/assets/js/chat.js")).status,401);
-  let r=await fetch(base+"/",{headers});assert.equal(r.status,200);assert.match(r.headers.get("x-robots-tag"),/noindex/);assert.match(await r.text(),/jreis-api-mode" content="same-origin"/);
-  r=await fetch(base+"/assets/js/chat.js",{headers});assert.equal(r.status,200);assert.match(await r.text(),/hosted \? "\/api\/demo"/);
+  let r=await fetch(base+"/",{headers});assert.equal(r.status,200);assert.match(r.headers.get("x-robots-tag"),/noindex/);assert.equal(r.headers.get("referrer-policy"),"same-origin");assert.match(await r.text(),/jreis-api-mode" content="same-origin"/);
+  r=await fetch(base+"/assets/js/chat.js",{headers});assert.equal(r.status,200);const chatSource=await r.text(); assert.match(chatSource,/hosted \? "\/api\/demo"/);assert.match(chatSource,/referrerPolicy: "same-origin"/);
   for(const url of ["/api/.env","/api/generative.mjs","/workflows/jreis-generativo-apiario.json","/assets/../api/server.mjs"])assert.equal((await fetch(base+url,{headers})).status,404);
   const req=(authorization,requestedOrigin)=>fetch(base+"/api/demo",{method:"POST",headers:{Authorization:authorization,Origin:requestedOrigin,"Content-Type":"application/json"},body:JSON.stringify({segment:"salao",message:"Oi!"})});
   assert.equal((await req("Basic Zm9vOmJhcg==",origin)).status,401);
   assert.equal((await req(auth,"https://another.example.com")).status,403);
+  assert.equal((await req(auth,"null")).status,403);
   r=await req(auth,origin);assert.equal(r.status,200);assert.equal((await r.json()).mode,"mock");
 });
 
