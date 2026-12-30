@@ -52,3 +52,12 @@ branch na main nem ativar o acesso anônimo sem autorização e validação fina
   incorreta, troca de segmento e sessão privada. Confirmar a verificação real
   e um diálogo fictício antes de liberar aos visitantes. Validar aviso de
   privacidade e jamais usar dados reais de clientes/pacientes.
+
+### Validação privada do widget real
+Adicione também `jreis-homologacao.kuvmds.easypanel.host` aos hostnames
+permitidos no mesmo widget. Após configurar a secret key e implantar a branch,
+entre na homologação e acesse `/?protecao=teste#experiencia`. O endpoint
+`/api/verified-preview` exige login do proprietário, valida Turnstile para o
+hostname da homologação e compartilha o limite diário com a futura API pública.
+O modo privado normal continua disponível sem Turnstile. A rota pública
+permanece fechada até habilitação expressa.

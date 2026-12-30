@@ -16,14 +16,17 @@ const assistant = document.getElementById("demo-assistant");
 const sideTip = document.getElementById("demo-side-tip");
 const hosted = document.querySelector?.('meta[name="jreis-api-mode"]')?.content === "same-origin";
 const siteKey = document.querySelector?.('meta[name="jreis-turnstile-sitekey"]')?.content || "";
-const publicDemo = !hosted && location.hostname === "kennejhow.github.io" && /^[A-Za-z0-9_-]{20,100}$/.test(siteKey) && !/^[123]x0{8}/.test(siteKey);
+const validSiteKey = /^[A-Za-z0-9_-]{20,100}$/.test(siteKey) && !/^[123]x0{8}/.test(siteKey);
+const publicDemo = !hosted && location.hostname === "kennejhow.github.io" && validSiteKey;
+const previewDemo = hosted && location.hostname === "jreis-homologacao.kuvmds.easypanel.host" && new URLSearchParams(location.search).get("protecao")==="teste" && validSiteKey;
+const protectedDemo = publicDemo || previewDemo;
 const publicGate = document.getElementById("demo-verification");
 const widgetHost = document.getElementById("demo-turnstile");
 const generative = hosted || publicDemo;
-const endpoint = hosted ? "/api/demo" : publicDemo ? "https://jreis-homologacao.kuvmds.easypanel.host/api/public-demo" : "http://127.0.0.1:8787/api/demo";
+const endpoint = previewDemo ? "/api/verified-preview" : hosted ? "/api/demo" : publicDemo ? "https://jreis-homologacao.kuvmds.easypanel.host/api/public-demo" : "http://127.0.0.1:8787/api/demo";
 const remote = generative || ["localhost", "127.0.0.1"].includes(location.hostname)
   && new URLSearchParams(location.search).get("demo") === "integrado";
-const defaultStatus = hosted ? "Homologação privada — GPT-6 Luna. Use apenas dados fictícios." : publicDemo ? "Confirme a verificação para experimentar a IA." : remote ? "Teste integrado local — use apenas dados fictícios." : "Simulação — respostas programadas, sem envio de dados.";
+const defaultStatus = previewDemo ? "Teste privado da verificação antiabuso." : hosted ? "Homologação privada — GPT-6 Luna. Use apenas dados fictícios." : publicDemo ? "Confirme a verificação para experimentar a IA." : remote ? "Teste integrado local — use apenas dados fictícios." : "Simulação — respostas programadas, sem envio de dados.";
 let segment = "salao", count = 0, session = "", generation = 0, controller = null;
 let quickButtons = [];
 let aiSession = generative;
@@ -41,7 +44,7 @@ function add(text, kind) {
 }
 
 function syncControls() {
-  const disabled = controller !== null || count >= sessionLimit() || (publicDemo && !session && !challenge);
+  const disabled = controller !== null || count >= sessionLimit() || (protectedDemo && !session && !challenge);
   submitButton.disabled = disabled;
   [...quickButtons, ...guideButtons].forEach(button => { button.disabled = disabled; });
   if (count >= sessionLimit() && !controller) {
@@ -93,7 +96,7 @@ function loadTurnstile() {
   return scriptPromise;
 }
 async function startVerification() {
-  if (!publicDemo || !publicGate || !widgetHost) return;
+  if (!protectedDemo || !publicGate || !widgetHost) return;
   challenge="";
   publicGate.hidden=false;
   if(widgetId!==null){globalThis.turnstile?.remove(widgetId);widgetId=null;}
@@ -173,16 +176,16 @@ function reset() {
     });
   }
   status.textContent = defaultStatus;
-  if(publicGate)publicGate.hidden=!publicDemo;
+  if(publicGate)publicGate.hidden=!protectedDemo;
   const checklist=document.getElementById("demo-consumption");
   if(checklist&&generative)checklist.textContent="IA com limite de uso; dados fictícios apenas";
   syncControls();
-  if(publicDemo)startVerification();
+  if(protectedDemo)startVerification();
 }
 
 async function send(message, focusInput) {
   const text = message.trim();
-  if (!text || text.length > 300 || controller || count >= sessionLimit() || (publicDemo && !session && !challenge)) return;
+  if (!text || text.length > 300 || controller || count >= sessionLimit() || (protectedDemo && !session && !challenge)) return;
   count++;
   add(text, "demo-user");
   if (focusInput) input.value = "";
@@ -201,7 +204,7 @@ async function send(message, focusInput) {
   syncControls();
   const timer = setTimeout(() => current.abort(), 18000);
   status.textContent = "Aguardando resposta da API…";
-  const submittedChallenge = publicDemo && !session ? challenge : "";
+  const submittedChallenge = protectedDemo && !session ? challenge : "";
   if(submittedChallenge)challenge="";
   try {
     const response = await fetch(endpoint, {
@@ -211,10 +214,10 @@ async function send(message, focusInput) {
       body: JSON.stringify({ segment, message: text, session, ...(submittedChallenge?{challenge:submittedChallenge}:{}) })
     });
     if (response.status === 401) { add("Seu acesso à homologação expirou. Atualize a página e entre novamente.", "demo-reply"); status.textContent="Acesso necessário (401)."; return; }
-    if (response.status === 403 && !publicDemo) { add("O navegador bloqueou a conexão. Atualize a página e teste novamente. (403)", "demo-reply"); status.textContent="Conexão bloqueada (403)."; return; }
+    if (response.status === 403 && !protectedDemo) { add("O navegador bloqueou a conexão. Atualize a página e teste novamente. (403)", "demo-reply"); status.textContent="Conexão bloqueada (403)."; return; }
     const result = await response.json();
     if (currentGeneration !== generation) return;
-    if(publicDemo && result.error==="verification_required"){session="";add("A verificação expirou. Reinicie para começar uma nova conversa.", "demo-reply");status.textContent="Verificação necessária.";return;}
+    if(protectedDemo && result.error==="verification_required"){session="";add("A verificação expirou. Reinicie para começar uma nova conversa.", "demo-reply");status.textContent="Verificação necessária.";return;}
     if (["budget_exhausted","public_budget_exhausted","credit_exhausted"].includes(result.error)) {
       aiSession = true;
       add(result.error==="public_budget_exhausted"?"O limite de uso público foi atingido. Volte mais tarde ou fale com nossa equipe.":result.error==="budget_exhausted"?"O limite mensal da demonstração com IA foi atingido. Nenhum novo crédito foi consumido.":"O saldo disponível da demonstração com IA acabou. Nenhum novo pagamento será solicitado aqui.","demo-reply");
@@ -225,7 +228,7 @@ async function send(message, focusInput) {
     if (typeof result.reply !== "string"
       || typeof result.session !== "string" || !["mock", "scripted", "ai", "screened"].includes(result.mode)) throw new Error("API");
     session = result.session;
-    if(publicDemo && publicGate){
+    if(protectedDemo && publicGate){
       publicGate.hidden=true;
       if(widgetId!==null){globalThis.turnstile?.remove(widgetId);widgetId=null;}
     }
@@ -247,7 +250,7 @@ async function send(message, focusInput) {
     if (currentGeneration === generation) {
       controller = null;
       syncControls();
-      if(publicDemo&&!session&&submittedChallenge){status.textContent += " Reinicie para tentar novamente.";}
+      if(protectedDemo&&!session&&submittedChallenge){status.textContent += " Reinicie para tentar novamente.";}
       if (focusInput && count < sessionLimit()) input.focus();
     }
   }

@@ -220,3 +220,28 @@ test("public demo waits for verification and does not send the token with later 
     assert.equal(e["demo-form"].button.disabled,true);
   }finally{globalThis.fetch=prior;delete globalThis.turnstile;}
 });
+
+test("private protected preview uses authenticated same-origin endpoint",async()=>{
+  const {elements:e}=fixture(false);
+  e["demo-verification"]=new Element();e["demo-turnstile"]=new Element();
+  globalThis.location={hostname:"jreis-homologacao.kuvmds.easypanel.host",search:"?protecao=teste"};
+  globalThis.document.querySelector=selector=>({content:selector.includes("turnstile")?"fixture-key-not-a-real-sitekey":"same-origin"});
+  let callbacks,request;
+  globalThis.turnstile={render:(_node,opts)=>{callbacks=opts;return "fixture";},remove:()=>{},reset:()=>{}};
+  const prior=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+    request={url,options};
+    return {ok:true,json:async()=>({ok:true,mode:"screened",reply:"Atendimento do salão.",session:"preview-session",suggestions:[]})};
+  };
+  try{
+    await import("../assets/js/chat.js?verified-preview-test");
+    await new Promise(r=>setImmediate(r));
+    assert.equal(e["demo-form"].button.disabled,true);
+    callbacks.callback("fixture-preview-token");
+    e["demo-actions"].children[0].click();
+    await new Promise(r=>setImmediate(r));
+    assert.equal(request.url,"/api/verified-preview");
+    assert.equal(request.options.credentials,"same-origin");
+    assert.equal(JSON.parse(request.options.body).challenge,"fixture-preview-token");
+  }finally{globalThis.fetch=prior;delete globalThis.turnstile;}
+});

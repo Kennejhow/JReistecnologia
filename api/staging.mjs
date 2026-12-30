@@ -64,7 +64,7 @@ export function createStaging(env) {
     if(timingSafeEqual(hash(req.headers.authorization||""),expected)||validSession(req))return true;
     const path=new URL(req.url,"http://localhost").pathname;
     if((path==="/"||path==="/index.html")&&req.method==="GET"){res.writeHead(303,{...securityHeaders,Location:"/login"});res.end();return false;}
-    if(path==="/api/demo"){console.info("DEMO status=401 reason=auth_required");res.writeHead(401,{...securityHeaders,"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify({ok:false,error:"auth_required"}));return false;}
+    if(path==="/api/demo"||path==="/api/verified-preview"){console.info("DEMO status=401 reason=auth_required");res.writeHead(401,{...securityHeaders,"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify({ok:false,error:"auth_required"}));return false;}
     res.writeHead(401,securityHeaders);res.end("Homologação privada: acesso autorizado necessário.");return false;
   }
   async function serve(req,res){
@@ -75,7 +75,7 @@ export function createStaging(env) {
     let contents=await readFile(fileURLToPath(new URL(path,root)));
     if(path==="index.html"){
       contents=Buffer.from(contents.toString("utf8")
-        .replace(/connect-src [^;]+/, "connect-src 'self'")
+        .replace(/connect-src [^;]+/, "connect-src 'self' https://challenges.cloudflare.com")
         .replace("<head>",'<head>\n<meta name="jreis-api-mode" content="same-origin">\n<meta name="robots" content="noindex,nofollow">')
         .replace("<body>",'<body>\n<div style="background:#14213a;color:#fff;text-align:center;padding:10px 16px;font:600 14px system-ui">HOMOLOGAÇÃO PRIVADA · GPT-6 Luna · use apenas dados fictícios</div>'));
     }

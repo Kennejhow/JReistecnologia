@@ -68,3 +68,14 @@ test("public route is closed by default and cannot bypass owner login",async t=>
   assert.equal((await fetch(base+"/api/demo",{method:"POST",headers,body})).status,401);
   assert.equal((await fetch(base+"/",{redirect:"manual"})).status,303);
 });
+
+test("private preview verifies only the staging hostname even when anonymous public access is disabled",async()=>{
+  const config={...env,PUBLIC_DEMO_ENABLED:"false",SITE_ORIGIN:"https://jreis-homologacao.kuvmds.easypanel.host"};
+  let hostname=PUBLIC_HOSTNAME;
+  const verify=createPublicGate(config,true,async()=>({ok:true,json:async()=>({success:true,hostname,action:PUBLIC_ACTION})}),true);
+  assert.ok(verify);
+  assert.equal(await verify("fixture"),false);
+  hostname=new URL(config.SITE_ORIGIN).hostname;
+  assert.equal(await verify("fixture"),true);
+  assert.equal(createPublicGate(config,true),null);
+});
