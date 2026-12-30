@@ -28,3 +28,27 @@ Na VPS, a rota HTTP interna fixa do Docker é permitida apenas neste ambiente pr
 
 ## 3 — Depois da validação
 O site de produção público precisará de revisão adicional de segurança e consentimento para publicação. A autenticação de homologação nunca deve ser desativada apenas para contornar um erro de acesso. O modo local no GitHub Pages continua gratuito; não misture os ambientes. Reavalie recursos da VPS, HTTPS, backups externos e proteção contra abuso antes de produção.
+
+## Proteção pública (preparação, desativada por padrão)
+A homologação permanece protegida por login e usa `/api/demo`. Não publicar a
+branch na main nem ativar o acesso anônimo sem autorização e validação final.
+
+- Criar um widget **gratuito**, modo Managed no [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile), com hostname `kennejhow.github.io` (não inclui o caminho /JReistecnologia). Não precisa trocar DNS.
+- A site key é pública: preencher somente `jreis-turnstile-sitekey` em `index.html`.
+- A secret key é privada: inserir exclusivamente em `TURNSTILE_SECRET` no ambiente EasyPanel do app; nunca no GitHub, no front-end ou no chat.
+- `PUBLIC_DEMO_ENABLED=false` (padrão). Ativar apenas após aprovar a publicação,
+  mantendo `SERVE_SITE=true`, `DEMO_MODE=generative` e o controle de orçamento.
+- Endpoint público: `https://jreis-homologacao.kuvmds.easypanel.host/api/public-demo`.
+  Somente origem `https://kennejhow.github.io`; não aceita cookies como
+  autorização pública. Antes da primeira resposta, valida token de uso único
+  via Siteverify e confere hostname e action `jreis_demo`. A sessão aleatória
+  fica em memória por 15 minutos de inatividade e permite até 10 mensagens.
+- Limite público persistente de R$0,60 por dia no horário de São Paulo; teto
+  global compartilhado de R$18 por mês, com reserva conservadora por requisição,
+  sem reenvio automático. O limite disponibilizado não é cobrança fixa.
+  O site volta ao modo programado se a chave pública não for configurada;
+  com a chave presente e API fechada, falha de modo explícito sem chamar IA.
+- Testar sem crédito com tentativas sem token, token inválido/repetido, origem
+  incorreta, troca de segmento e sessão privada. Confirmar a verificação real
+  e um diálogo fictício antes de liberar aos visitantes. Validar aviso de
+  privacidade e jamais usar dados reais de clientes/pacientes.

@@ -15,13 +15,19 @@ const submitButton = form?.querySelector("button");
 const assistant = document.getElementById("demo-assistant");
 const sideTip = document.getElementById("demo-side-tip");
 const hosted = document.querySelector?.('meta[name="jreis-api-mode"]')?.content === "same-origin";
-const endpoint = hosted ? "/api/demo" : "http://127.0.0.1:8787/api/demo";
-const remote = hosted || ["localhost", "127.0.0.1"].includes(location.hostname)
+const siteKey = document.querySelector?.('meta[name="jreis-turnstile-sitekey"]')?.content || "";
+const publicDemo = !hosted && location.hostname === "kennejhow.github.io" && /^[A-Za-z0-9_-]{20,100}$/.test(siteKey) && !/^[123]x0{8}/.test(siteKey);
+const publicGate = document.getElementById("demo-verification");
+const widgetHost = document.getElementById("demo-turnstile");
+const generative = hosted || publicDemo;
+const endpoint = hosted ? "/api/demo" : publicDemo ? "https://jreis-homologacao.kuvmds.easypanel.host/api/public-demo" : "http://127.0.0.1:8787/api/demo";
+const remote = generative || ["localhost", "127.0.0.1"].includes(location.hostname)
   && new URLSearchParams(location.search).get("demo") === "integrado";
-const defaultStatus = hosted ? "Homologação privada — GPT-6 Luna. Use apenas dados fictícios." : remote ? "Teste integrado local — use apenas dados fictícios." : "Simulação — respostas programadas, sem envio de dados.";
+const defaultStatus = hosted ? "Homologação privada — GPT-6 Luna. Use apenas dados fictícios." : publicDemo ? "Confirme a verificação para experimentar a IA." : remote ? "Teste integrado local — use apenas dados fictícios." : "Simulação — respostas programadas, sem envio de dados.";
 let segment = "salao", count = 0, session = "", generation = 0, controller = null;
 let quickButtons = [];
-let aiSession = hosted;
+let aiSession = generative;
+let challenge = "", widgetId = null, scriptPromise = null;
 const sessionLimit = () => aiSession ? 10 : getSessionLimit(segment);
 let conversationState = cleanState(null);
 let guideButtons = [];
@@ -35,7 +41,7 @@ function add(text, kind) {
 }
 
 function syncControls() {
-  const disabled = controller !== null || count >= sessionLimit();
+  const disabled = controller !== null || count >= sessionLimit() || (publicDemo && !session && !challenge);
   submitButton.disabled = disabled;
   [...quickButtons, ...guideButtons].forEach(button => { button.disabled = disabled; });
   if (count >= sessionLimit() && !controller) {
@@ -74,6 +80,36 @@ function updateLead(){
   }
 }
 
+function loadTurnstile() {
+  if (globalThis.turnstile) return Promise.resolve();
+  if (!scriptPromise) scriptPromise = new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async=true;
+    script.onload=resolve;
+    script.onerror=()=>{scriptPromise=null;script.remove();reject(new Error("verification unavailable"));};
+    document.head.append(script);
+  });
+  return scriptPromise;
+}
+async function startVerification() {
+  if (!publicDemo || !publicGate || !widgetHost) return;
+  challenge="";
+  publicGate.hidden=false;
+  if(widgetId!==null){globalThis.turnstile?.remove(widgetId);widgetId=null;}
+  const runGeneration=generation;
+  syncControls();
+  try{
+    await loadTurnstile();
+    if(runGeneration!==generation)return;
+    widgetId=globalThis.turnstile.render(widgetHost,{
+      sitekey:siteKey, action:"jreis_demo", appearance:"interaction-only", theme:"auto",
+      callback:token=>{if(runGeneration!==generation)return;challenge=token;status.textContent="Experimente a IA. Use apenas dados fictícios.";syncControls();},
+      "expired-callback":()=>{if(runGeneration!==generation || session)return;challenge="";status.textContent="Renove a verificação para continuar.";syncControls();globalThis.turnstile.reset(widgetId);},
+      "error-callback":()=>{if(runGeneration!==generation || session)return;challenge="";status.textContent="Verificação indisponível. Reinicie para tentar novamente.";syncControls();}
+    });
+  }catch{if(runGeneration===generation)status.textContent="Verificação indisponível. Reinicie para tentar novamente.";}
+}
 function reset() {
   updateLead();
   generation++;
@@ -81,22 +117,23 @@ function reset() {
   controller = null;
   session = "";
   count = 0;
-  aiSession = hosted;
+  aiSession = generative;
+  challenge = "";
   conversationState = cleanState(null);
   input.value = "";
   title.textContent = scenarios[segment].title;
   log.replaceChildren();
   actions.replaceChildren();
   const personas={salao:"Sofia",clinica:"Clara",restaurante:"Bia",loja:"Lia"};
-  add(hosted?"Olá! Sou "+personas[segment]+". Como posso ajudar?":getReply(segment, "Oi!"), "demo-reply");
-  if(assistant) assistant.textContent = hosted ? personas[segment]+" · assistente virtual de demonstração" : segment==="salao" ? "Sofia · assistente virtual de demonstração" : "Assistente virtual de demonstração";
+  add(generative?"Olá! Sou "+personas[segment]+". Como posso ajudar?":getReply(segment, "Oi!"), "demo-reply");
+  if(assistant) assistant.textContent = generative ? personas[segment]+" · assistente virtual de demonstração" : segment==="salao" ? "Sofia · assistente virtual de demonstração" : "Assistente virtual de demonstração";
   if(sideTip) sideTip.textContent = segment==="salao" ? "Experimente marcar uma manicure, escolher um horário e confirmar. A assistente lembra o que você escolheu na conversa." : "Faça uma pergunta sobre o negócio ou experimente as sugestões.";
   const opening = advanceConversation(segment,"Oi!",conversationState);
   conversationState = opening.state;
-  renderSuggestions(hosted?({salao:["Quero agendar","Quanto custa?","Quais serviços?"],clinica:["Quero agendar avaliação","Quanto custa a limpeza?","Aceita convênio?"],restaurante:["Ver cardápio","Reservar uma mesa","Vocês fazem delivery?"],loja:["Quais produtos?","Tem camiseta preta M?","Como funciona a entrega?"]})[segment]:opening.suggestions);
+  renderSuggestions(generative?({salao:["Quero agendar","Quanto custa?","Quais serviços?"],clinica:["Quero agendar avaliação","Quanto custa a limpeza?","Aceita convênio?"],restaurante:["Ver cardápio","Reservar uma mesa","Vocês fazem delivery?"],loja:["Quais produtos?","Tem camiseta preta M?","Como funciona a entrega?"]})[segment]:opening.suggestions);
   guideButtons = [];
   if (guidePanel && guide) {
-    guidePanel.hidden = hosted;
+    guidePanel.hidden = generative;
     guide.replaceChildren();
     let list = null;
     let currentBlock;
@@ -136,12 +173,16 @@ function reset() {
     });
   }
   status.textContent = defaultStatus;
+  if(publicGate)publicGate.hidden=!publicDemo;
+  const checklist=document.getElementById("demo-consumption");
+  if(checklist&&generative)checklist.textContent="IA com limite de uso; dados fictícios apenas";
   syncControls();
+  if(publicDemo)startVerification();
 }
 
 async function send(message, focusInput) {
   const text = message.trim();
-  if (!text || text.length > 300 || controller || count >= sessionLimit()) return;
+  if (!text || text.length > 300 || controller || count >= sessionLimit() || (publicDemo && !session && !challenge)) return;
   count++;
   add(text, "demo-user");
   if (focusInput) input.value = "";
@@ -160,20 +201,23 @@ async function send(message, focusInput) {
   syncControls();
   const timer = setTimeout(() => current.abort(), 18000);
   status.textContent = "Aguardando resposta da API…";
+  const submittedChallenge = publicDemo && !session ? challenge : "";
+  if(submittedChallenge)challenge="";
   try {
     const response = await fetch(endpoint, {
       method: "POST", headers: { "Content-Type": "application/json" },
       credentials: hosted ? "same-origin" : "omit",
       ...(hosted ? { mode: "same-origin", referrerPolicy: "same-origin" } : {}), signal: current.signal,
-      body: JSON.stringify({ segment, message: text, session })
+      body: JSON.stringify({ segment, message: text, session, ...(submittedChallenge?{challenge:submittedChallenge}:{}) })
     });
     if (response.status === 401) { add("Seu acesso à homologação expirou. Atualize a página e entre novamente.", "demo-reply"); status.textContent="Acesso necessário (401)."; return; }
-    if (response.status === 403) { add("O navegador bloqueou a conexão. Atualize a página e teste novamente. (403)", "demo-reply"); status.textContent="Conexão bloqueada (403)."; return; }
+    if (response.status === 403 && !publicDemo) { add("O navegador bloqueou a conexão. Atualize a página e teste novamente. (403)", "demo-reply"); status.textContent="Conexão bloqueada (403)."; return; }
     const result = await response.json();
     if (currentGeneration !== generation) return;
-    if (["budget_exhausted","credit_exhausted"].includes(result.error)) {
+    if(publicDemo && result.error==="verification_required"){session="";add("A verificação expirou. Reinicie para começar uma nova conversa.", "demo-reply");status.textContent="Verificação necessária.";return;}
+    if (["budget_exhausted","public_budget_exhausted","credit_exhausted"].includes(result.error)) {
       aiSession = true;
-      add(result.error==="budget_exhausted"?"O limite mensal da demonstração com IA foi atingido. Nenhum novo crédito foi consumido.":"O saldo disponível da demonstração com IA acabou. Nenhum novo pagamento será solicitado aqui.","demo-reply");
+      add(result.error==="public_budget_exhausted"?"O limite de uso público foi atingido. Volte mais tarde ou fale com nossa equipe.":result.error==="budget_exhausted"?"O limite mensal da demonstração com IA foi atingido. Nenhum novo crédito foi consumido.":"O saldo disponível da demonstração com IA acabou. Nenhum novo pagamento será solicitado aqui.","demo-reply");
       status.textContent="Demonstração generativa temporariamente indisponível.";
       return;
     }
@@ -181,6 +225,10 @@ async function send(message, focusInput) {
     if (typeof result.reply !== "string"
       || typeof result.session !== "string" || !["mock", "scripted", "ai", "screened"].includes(result.mode)) throw new Error("API");
     session = result.session;
+    if(publicDemo && publicGate){
+      publicGate.hidden=true;
+      if(widgetId!==null){globalThis.turnstile?.remove(widgetId);widgetId=null;}
+    }
     if(["ai","screened"].includes(result.mode)) aiSession=true;
     add(result.reply, "demo-reply");
     renderSuggestions(Array.isArray(result.suggestions) && result.suggestions.every(x=>typeof x==="string") ? result.suggestions : scenarios[segment].options);
@@ -199,6 +247,7 @@ async function send(message, focusInput) {
     if (currentGeneration === generation) {
       controller = null;
       syncControls();
+      if(publicDemo&&!session&&submittedChallenge){status.textContent += " Reinicie para tentar novamente.";}
       if (focusInput && count < sessionLimit()) input.focus();
     }
   }

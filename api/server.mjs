@@ -1,6 +1,7 @@
 import http from "node:http";
 import { createStaging } from "./staging.mjs";
 import { validWebhookUrl } from "./endpoints.mjs";
+import { createPublicGate, PUBLIC_PATH, PUBLIC_ORIGIN } from "./public-demo.mjs";
 import { randomUUID } from "node:crypto";
 import { scenarios, getSessionLimit } from "../assets/js/demo-replies.mjs";
 import { advanceConversation, cleanState } from "../assets/js/salon-flow.mjs";
@@ -12,6 +13,7 @@ const secret = process.env.N8N_WEBHOOK_SECRET;
 const origin = process.env.SITE_ORIGIN || "http://127.0.0.1:8080";
 const port = Number(process.env.PORT || 8787);
 const staging = createStaging(process.env);
+const publicGate = createPublicGate(process.env, staging);
 const sessions = new Map();
 const limits = new Map();
 const ttl = 15 * 60 * 1000;
@@ -83,7 +85,10 @@ async function readUpstream(response, expectedMode = "scripted") {
 }
 
 const server = http.createServer(async (req, res) => {
-  if(staging){
+  const publicRequest = req.url === PUBLIC_PATH;
+  if(publicRequest){
+    if(!publicGate || !validEndpoint()) return send(res,404,{ok:false,error:"not_found"});
+  } else if(staging){
     try { if(await staging.handleLogin(req,res))return; } catch { return send(res,400,{ok:false,error:"login_failed"}); }
     if(!staging.authorize(req,res))return;
     if(req.url==="/healthz")return send(res,200,{ok:true,configured:isMock||validEndpoint()});
@@ -92,10 +97,11 @@ const server = http.createServer(async (req, res) => {
       return send(res,404,{ok:false,error:"not_found"});
     }
   }
-  if (req.headers.origin !== origin) { if(staging)console.info("DEMO status=403 reason=origin_"+(req.headers.origin===undefined?"missing":req.headers.origin==="null"?"null":"mismatch")); return send(res, 403, { ok: false, error: "origin" }); }
-  res.setHeader("Access-Control-Allow-Origin", origin);
+  const allowedOrigin = publicRequest ? PUBLIC_ORIGIN : origin;
+  if (req.headers.origin !== allowedOrigin) { if(staging)console.info("DEMO status=403 reason=origin_"+(req.headers.origin===undefined?"missing":req.headers.origin==="null"?"null":"mismatch")); return send(res, 403, { ok: false, error: "origin" }); }
+  res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
   res.setHeader("Vary", "Origin");
-  if (req.url !== "/api/demo") return send(res, 404, { ok: false, error: "not_found" });
+  if (req.url !== "/api/demo" && !publicRequest) return send(res, 404, { ok: false, error: "not_found" });
   if (req.method === "OPTIONS") {
     res.writeHead(204, { "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" });
     return res.end();
@@ -141,10 +147,14 @@ const server = http.createServer(async (req, res) => {
     const message = body.message.trim();
     let id = body.session || "";
     let session = sessions.get(id);
-    if (!session || session.segment !== body.segment || session.ip !== ip) {
+    if (publicRequest && id && (!session || !session.publicRequest || session.expires <= now || session.segment !== body.segment || session.ip !== ip)) {
+      return send(res, 403, {ok:false,error:"verification_required"});
+    }
+    if (!session || session.publicRequest !== publicRequest || session.segment !== body.segment || session.ip !== ip) {
+      if (publicRequest && !(await publicGate(body.challenge))) return send(res,403,{ok:false,error:"verification_required"});
       if (sessions.size >= 1000) return send(res, 429, { ok: false, error: "limit" });
       id = randomUUID();
-      session = { segment: body.segment, ip, state: body.segment === "salao" ? cleanState(null) : null, history: [], count: 0, expires: now + ttl, busy: false };
+      session = { publicRequest, segment: body.segment, ip, state: body.segment === "salao" ? cleanState(null) : null, history: [], count: 0, expires: now + ttl, busy: false };
       sessions.set(id, session);
     }
     if (session.count >= (isAI ? MAX_AI_TURNS : getSessionLimit(body.segment)) || session.busy) return send(res, 429, { ok: false, error: "session_limit" });
@@ -165,8 +175,8 @@ const server = http.createServer(async (req, res) => {
         // UTF-8 bytes are a conservative text-token upper bound; add chat framing margin.
         const inputBound = Buffer.byteLength(JSON.stringify(providerRequest), "utf8") + 1024;
         if (inputBound > 10000) return send(res, 400,{ok:false,error:"input_limit"});
-        const reservation = budget.reserve(inputBound,MAX_OUTPUT_TOKENS);
-        if (!reservation) return send(res, 429,{ok:false,error:"budget_exhausted"});
+        const reservation = budget.reserve(inputBound,MAX_OUTPUT_TOKENS,new Date(),publicRequest);
+        if (!reservation) return send(res, 429,{ok:false,error:publicRequest?"public_budget_exhausted":"budget_exhausted"});
         const aiResponse = await fetch(endpoint, {
           method:"POST",headers:{"Content-Type":"application/json","X-JReis-Secret":secret},
           body:JSON.stringify({segment:body.segment,message,history}),

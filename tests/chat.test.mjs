@@ -185,3 +185,38 @@ test("CTA follows selected segment and never includes conversation content",asyn
     }
   }finally{globalThis.fetch=prior;}
 });
+
+test("public demo waits for verification and does not send the token with later turns",async()=>{
+  const {elements:e}=fixture(false);
+  e["demo-verification"]=new Element();e["demo-turnstile"]=new Element();
+  globalThis.location.hostname="kennejhow.github.io";
+  globalThis.document.querySelector=selector=>selector.includes("turnstile")?{content:"fixture-key-not-a-real-sitekey"}:null;
+  let callbacks, removed=0, requests=[];
+  globalThis.turnstile={render:(_node,opts)=>{callbacks=opts;return "fixture";},remove:()=>removed++,reset:()=>{}};
+  const prior=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+    requests.push({url,options});
+    return {ok:true,json:async()=>({ok:true,mode:"ai",reply:"Corte R$ 60.",session:"public-session",suggestions:["Quero agendar"]})};
+  };
+  try{
+    await import("../assets/js/chat.js?public-demo-test");
+    await new Promise(r=>setImmediate(r));
+    assert.equal(e["demo-form"].button.disabled,true);
+    e["demo-actions"].children[0].click();assert.equal(requests.length,0);
+    assert.equal(callbacks.action,"jreis_demo");
+    callbacks.callback("fixture-token");
+    e["demo-actions"].children[0].click();
+    await new Promise(r=>setImmediate(r));
+    assert.equal(requests[0].url,"https://jreis-homologacao.kuvmds.easypanel.host/api/public-demo");
+    assert.equal(requests[0].options.credentials,"omit");
+    assert.equal(JSON.parse(requests[0].options.body).challenge,"fixture-token");
+    assert.equal(e["demo-verification"].hidden,true);
+    e["demo-actions"].children[0].click();
+    await new Promise(r=>setImmediate(r));
+    assert.equal(JSON.parse(requests[1].options.body).session,"public-session");
+    assert.equal(JSON.parse(requests[1].options.body).challenge,undefined);
+    e["demo-reset"].click();
+    assert.ok(removed>0);
+    assert.equal(e["demo-form"].button.disabled,true);
+  }finally{globalThis.fetch=prior;delete globalThis.turnstile;}
+});
