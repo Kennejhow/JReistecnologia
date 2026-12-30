@@ -45,7 +45,7 @@
 <link rel="stylesheet" href="assets/css/style.css?v=20261229-noig">
 <link rel="stylesheet" href="assets/css/phase2.css?v=20261229-noig">
 <link rel="stylesheet" href="assets/css/phase3.css?v=5-cro">
-<link rel="stylesheet" href="assets/css/phase4.css?v=1">
+<link rel="stylesheet" href="assets/css/phase4.css?v=2">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -148,10 +148,11 @@ Cada negócio tem sua realidade. Começamos pelo que mais pesa na sua rotina e c
   <div class="container">
     <span class="eyebrow">Experimente antes de contratar</span>
     <h2 class="section-title">Teste um atendimento automatizado</h2>
-    <p class="section-description">Compare as experiências de atendimento e veja qual combina com seu negócio. Todas são simulações, sem reservas reais.</p>
+    <p class="section-description">Compare as experiências de atendimento e veja qual combina com seu negócio. Todas são simulações, sem reservas ou pagamentos reais.</p>
     <div class="plan-demo-picker" role="group" aria-label="Escolha o tipo de atendimento">
       <button type="button" data-demo-plan="essential" aria-controls="essential-panel" aria-pressed="false"><strong>Essencial</strong><span>Chatbot com opções numeradas</span></button>
       <button type="button" data-demo-plan="professional" aria-controls="professional-panel" aria-pressed="true"><strong>Profissional</strong><span>Atendimento com IA</span></button>
+      <button type="button" data-demo-plan="custom" aria-controls="custom-panel" aria-pressed="false"><strong>Personalizado</strong><span>Agenda, pagamentos e pós-venda</span></button>
     </div>
     <div id="essential-panel" hidden>
       <div class="experience-grid demo-experience">
@@ -168,6 +169,30 @@ Cada negócio tem sua realidade. Começamos pelo que mais pesa na sua rotina e c
         <aside class="card demo-side"><span class="eyebrow">Atendimento com roteiro</span><h3>Um caminho claro para cada cliente</h3><p>Escolha uma ação, informe apenas o necessário e receba uma resposta programada. Caso precise de um horário diferente, a equipe assume a conversa.</p>
           <div class="demo-side-checklist"><p>Opções de resposta prontas</p><p>Sem consumo de IA</p><p>Sem agendamentos reais</p></div>
           <div class="demo-lead"><h4>Quer um chatbot assim no seu negócio?</h4><p>Vamos identificar quais perguntas e tarefas podem ser automatizadas.</p><a class="button demo-cta" href="https://wa.me/5513992117985?text=Ol%C3%A1%21%20Vi%20o%20plano%20Essencial%20no%20site%20e%20gostaria%20de%20um%20diagn%C3%B3stico%20gratuito." target="_blank" rel="noopener noreferrer">Solicitar diagnóstico gratuito</a></div>
+        </aside>
+      </div>
+    </div>
+    <div id="custom-panel" hidden>
+      <div class="custom-intro"><span class="eyebrow">Integrações na prática</span><h3>Do primeiro contato ao pós-venda</h3><p>Veja como o atendimento, a agenda e o pagamento podem trabalhar juntos. Este exemplo é totalmente fictício: nenhum serviço, cobrança ou mensagem real será criado.</p></div>
+      <ol class="custom-progress" aria-label="Etapas da demonstração">
+        <li data-custom-step="agenda"><span>1</span>Agenda</li>
+        <li data-custom-step="payment"><span>2</span>Pagamento</li>
+        <li data-custom-step="service"><span>3</span>Atendimento</li>
+        <li data-custom-step="followup"><span>4</span>Pós-venda</li>
+      </ol>
+      <div class="experience-grid demo-experience">
+        <div class="card demo-chat">
+          <div class="demo-chat-header"><span class="demo-avatar" aria-hidden="true">JR</span><div><h3>Salão JR Reis</h3><p>Assistente virtual · fluxo integrado</p></div><button type="button" id="custom-reset" class="demo-reset">Reiniciar</button></div>
+          <div id="custom-log" role="log" aria-live="polite" aria-label="Conversa simulada" tabindex="0"></div>
+          <div class="demo-chat-controls"><p class="demo-suggestion-label">Escolha o próximo passo</p><div id="custom-actions" class="demo-options essential-options" role="group" aria-label="Opções da demonstração"></div><p id="custom-status" class="demo-mode" role="status">Simulação sem cobrança ou envio de mensagens.</p></div>
+        </div>
+        <aside class="card custom-board" aria-label="Painel de integrações">
+          <span class="eyebrow">O que acontece nos bastidores</span><h3>Painel do negócio</h3><p class="custom-note">Os sistemas abaixo são ilustrados. A integração real é definida no projeto.</p>
+          <div class="custom-integration"><div><span class="custom-label">Google Agenda</span><p id="custom-calendar-detail">Consultando horários fictícios.</p></div><span id="custom-calendar" class="custom-badge" data-state="waiting">Disponível</span></div>
+          <div class="custom-integration"><div><span class="custom-label">Pagamento via Pix</span><p id="custom-payment-detail">Corte masculino · R$ 60,00</p></div><span id="custom-payment" class="custom-badge" data-state="waiting">Não gerado</span></div>
+          <div class="custom-integration"><div><span class="custom-label">Atendimento</span><p id="custom-service-detail">Aguardando agendamento.</p></div><span id="custom-service" class="custom-badge" data-state="waiting">Pendente</span></div>
+          <div class="custom-integration"><div><span class="custom-label">Pós-venda</span><p id="custom-followup-detail">Envio condicionado à autorização.</p></div><span id="custom-followup" class="custom-badge" data-state="waiting">Pendente</span></div>
+          <div class="demo-lead"><h4>Quer integrar os sistemas do seu negócio?</h4><p>Definimos quais automações e integrações fazem sentido para sua operação.</p><a class="button demo-cta" href="https://wa.me/5513992117985?text=Ol%C3%A1%21%20Vi%20o%20plano%20Personalizado%20e%20gostaria%20de%20um%20diagn%C3%B3stico%20gratuito." target="_blank" rel="noopener noreferrer">Solicitar diagnóstico gratuito</a></div>
         </aside>
       </div>
     </div>
@@ -356,6 +381,7 @@ Falar pelo WhatsApp agora
 </a>
 <script src="assets/js/main.js?v=3" defer></script>
 <script type="module" src="assets/js/chat.js?v=12-protection"></script>
-<script type="module" src="assets/js/essential.js?v=1"></script>
+<script type="module" src="assets/js/essential.js?v=2"></script>
+<script type="module" src="assets/js/custom.js?v=1"></script>
 </body>
 </html>

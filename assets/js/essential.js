@@ -1,10 +1,11 @@
 import {startEssential,advanceEssential} from "./essential-flow.mjs?v=1";
 const $=id=>document.getElementById(id);
-const panel=$("essential-panel"), pro=$("professional-panel");
+const panel=$("essential-panel"), pro=$("professional-panel"), custom=$("custom-panel");
 const planButtons=[...document.querySelectorAll("[data-demo-plan]")];
 const selectPlan=plan=>{
   panel.hidden=plan!=="essential";
   pro.hidden=plan!=="professional";
+  custom.hidden=plan!=="custom";
   for(const button of planButtons)button.setAttribute("aria-pressed",String(button.dataset.demoPlan===plan));
 };
 for(const button of planButtons)button.addEventListener("click",()=>selectPlan(button.dataset.demoPlan));
@@ -43,4 +44,5 @@ function reset(){
 form.addEventListener("submit",event=>{event.preventDefault();submit(input.value);});
 $("essential-reset").addEventListener("click",reset);
 reset();
-selectPlan(new URLSearchParams(location.search).get("plano")==="essencial"?"essential":"professional");
+const requestedPlan=new URLSearchParams(location.search).get("plano");
+selectPlan(requestedPlan==="essencial"?"essential":requestedPlan==="personalizado"?"custom":"professional");
