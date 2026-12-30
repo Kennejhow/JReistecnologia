@@ -167,6 +167,8 @@ async function send(message, focusInput) {
       ...(hosted ? { mode: "same-origin", referrerPolicy: "same-origin" } : {}), signal: current.signal,
       body: JSON.stringify({ segment, message: text, session })
     });
+    if (response.status === 401) { add("Seu acesso à homologação expirou. Atualize a página e entre novamente.", "demo-reply"); status.textContent="Acesso necessário (401)."; return; }
+    if (response.status === 403) { add("O navegador bloqueou a conexão. Atualize a página e teste novamente. (403)", "demo-reply"); status.textContent="Conexão bloqueada (403)."; return; }
     const result = await response.json();
     if (currentGeneration !== generation) return;
     if (["budget_exhausted","credit_exhausted"].includes(result.error)) {
@@ -175,7 +177,8 @@ async function send(message, focusInput) {
       status.textContent="Demonstração generativa temporariamente indisponível.";
       return;
     }
-    if (!response.ok || result.ok !== true || typeof result.reply !== "string"
+    if(!response.ok || result.ok!==true){ add("Não foi possível concluir o atendimento. Aguarde e tente novamente. ("+response.status+")", "demo-reply"); status.textContent="Falha da API ("+response.status+")."; return; }
+    if (typeof result.reply !== "string"
       || typeof result.session !== "string" || !["mock", "scripted", "ai", "screened"].includes(result.mode)) throw new Error("API");
     session = result.session;
     if(["ai","screened"].includes(result.mode)) aiSession=true;

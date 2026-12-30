@@ -41,6 +41,7 @@ setInterval(sweep, 60_000).unref();
 
 function send(res, status, data) {
   if (res.destroyed || res.writableEnded) return;
+  if(staging && data?.ok===false && typeof data.error==="string") console.info("DEMO status="+status+" reason="+data.error);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -83,6 +84,7 @@ async function readUpstream(response, expectedMode = "scripted") {
 
 const server = http.createServer(async (req, res) => {
   if(staging){
+    try { if(await staging.handleLogin(req,res))return; } catch { return send(res,400,{ok:false,error:"login_failed"}); }
     if(!staging.authorize(req,res))return;
     if(req.url==="/healthz")return send(res,200,{ok:true,configured:isMock||validEndpoint()});
     if(req.url!=="/api/demo"){
@@ -90,7 +92,7 @@ const server = http.createServer(async (req, res) => {
       return send(res,404,{ok:false,error:"not_found"});
     }
   }
-  if (req.headers.origin !== origin) return send(res, 403, { ok: false, error: "origin" });
+  if (req.headers.origin !== origin) { if(staging)console.info("DEMO status=403 reason=origin_"+(req.headers.origin===undefined?"missing":req.headers.origin==="null"?"null":"mismatch")); return send(res, 403, { ok: false, error: "origin" }); }
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
   if (req.url !== "/api/demo") return send(res, 404, { ok: false, error: "not_found" });

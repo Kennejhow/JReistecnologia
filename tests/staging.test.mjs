@@ -19,9 +19,10 @@ test("private staging serves site, protects API, forbids source and uses same-or
   t.after(()=>child.kill());const [line]=await once(child.stdout,"data");const base="http://127.0.0.1:"+/local: (\d+)/.exec(String(line))[1];
   const auth="Basic "+Buffer.from(user+":"+password).toString("base64");
   const headers={Authorization:auth};
-  assert.equal((await fetch(base+"/")).status,401);
+  let anon=await fetch(base+"/",{redirect:"manual"}); assert.equal(anon.status,303); assert.equal(anon.headers.get("location"),"/login");
+  const login=await fetch(base+"/login");assert.equal(login.status,200);assert.match(await login.text(),/Acesso privado/);
   assert.equal((await fetch(base+"/assets/js/chat.js")).status,401);
-  let r=await fetch(base+"/",{headers});assert.equal(r.status,200);assert.match(r.headers.get("x-robots-tag"),/noindex/);assert.equal(r.headers.get("referrer-policy"),"same-origin");assert.match(await r.text(),/jreis-api-mode" content="same-origin"/);
+  let r=await fetch(base+"/",{headers});assert.equal(r.status,200);assert.match(r.headers.get("x-robots-tag"),/noindex/);assert.match(r.headers.get("set-cookie"),/HttpOnly; Secure; SameSite=Strict/);assert.equal(r.headers.get("referrer-policy"),"same-origin");assert.match(await r.text(),/jreis-api-mode" content="same-origin"/);
   r=await fetch(base+"/assets/js/chat.js",{headers});assert.equal(r.status,200);const chatSource=await r.text(); assert.match(chatSource,/hosted \? "\/api\/demo"/);assert.match(chatSource,/referrerPolicy: "same-origin"/);
   for(const url of ["/api/.env","/api/generative.mjs","/workflows/jreis-generativo-apiario.json","/assets/../api/server.mjs"])assert.equal((await fetch(base+url,{headers})).status,404);
   const req=(authorization,requestedOrigin)=>fetch(base+"/api/demo",{method:"POST",headers:{Authorization:authorization,Origin:requestedOrigin,"Content-Type":"application/json"},body:JSON.stringify({segment:"salao",message:"Oi!"})});
@@ -29,6 +30,14 @@ test("private staging serves site, protects API, forbids source and uses same-or
   assert.equal((await req(auth,"https://another.example.com")).status,403);
   assert.equal((await req(auth,"null")).status,403);
   r=await req(auth,origin);assert.equal(r.status,200);assert.equal((await r.json()).mode,"mock");
+  const loginRequest=(u,p,from)=>fetch(base+"/login",{method:"POST",redirect:"manual",headers:{Origin:from,"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({username:u,password:p})});
+  assert.equal((await loginRequest(user,password,"https://other.example.com")).status,403);
+  assert.equal((await loginRequest(user,"wrong",origin)).status,401);
+  r=await loginRequest(user,password,origin); assert.equal(r.status,303); const setCookie=r.headers.get("set-cookie");assert.match(setCookie,/HttpOnly; Secure; SameSite=Strict/);
+  const cookie=setCookie.split(";")[0]; assert.ok(cookie.startsWith("__Host-jreis-session="));
+  assert.equal((await fetch(base+"/",{headers:{Cookie:cookie}})).status,200);
+  assert.equal((await fetch(base+"/api/demo",{method:"POST",headers:{Cookie:cookie,Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({segment:"salao",message:"Oi!"})})).status,200);
+  assert.equal((await fetch(base+"/api/demo",{method:"POST",headers:{Cookie:cookie+"x",Origin:origin,"Content-Type":"application/json"},body:"{}"})).status,401);
 });
 
 
