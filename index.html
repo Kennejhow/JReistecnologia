@@ -45,6 +45,7 @@
 <link rel="stylesheet" href="assets/css/style.css?v=20261229-noig">
 <link rel="stylesheet" href="assets/css/phase2.css?v=20261229-noig">
 <link rel="stylesheet" href="assets/css/phase3.css?v=5-cro">
+<link rel="stylesheet" href="assets/css/phase4.css?v=1">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -147,7 +148,30 @@ Cada negócio tem sua realidade. Começamos pelo que mais pesa na sua rotina e c
   <div class="container">
     <span class="eyebrow">Experimente antes de contratar</span>
     <h2 class="section-title">Teste um atendimento automatizado</h2>
-    <p class="section-description">Escolha seu tipo de negócio e converse como um cliente. Veja como a automação pode organizar o atendimento. É uma simulação, sem reservas reais. O modo local usa respostas programadas.</p>
+    <p class="section-description">Compare as experiências de atendimento e veja qual combina com seu negócio. Todas são simulações, sem reservas reais.</p>
+    <div class="plan-demo-picker" role="group" aria-label="Escolha o tipo de atendimento">
+      <button type="button" data-demo-plan="essential" aria-controls="essential-panel" aria-pressed="false"><strong>Essencial</strong><span>Chatbot com opções numeradas</span></button>
+      <button type="button" data-demo-plan="professional" aria-controls="professional-panel" aria-pressed="true"><strong>Profissional</strong><span>Atendimento com IA</span></button>
+    </div>
+    <div id="essential-panel" hidden>
+      <div class="experience-grid demo-experience">
+        <div class="card demo-chat">
+          <div class="demo-chat-header"><span class="demo-avatar" aria-hidden="true">JR</span><div><h3>Salão JR Reis</h3><p>Dora · Chatbot Essencial</p></div><button type="button" id="essential-reset" class="demo-reset">Reiniciar</button></div>
+          <div id="essential-log" role="log" aria-live="polite" aria-label="Conversa simulada" tabindex="0"></div>
+          <div class="demo-chat-controls">
+            <p class="demo-suggestion-label">Escolha uma opção</p>
+            <div id="essential-actions" class="demo-options essential-options" role="group" aria-label="Opções numeradas"></div>
+            <form id="essential-form" class="demo-form"><label class="demo-input-label" for="essential-input">Sua resposta (sem dados pessoais)</label><div class="demo-input-row"><input id="essential-input" maxlength="80" autocomplete="off" required><button id="essential-send" class="button small" type="submit">Enviar</button></div></form>
+            <p id="essential-status" class="demo-mode" role="status"></p>
+          </div>
+        </div>
+        <aside class="card demo-side"><span class="eyebrow">Atendimento com roteiro</span><h3>Um caminho claro para cada cliente</h3><p>Escolha uma ação, informe apenas o necessário e receba uma resposta programada. Caso precise de um horário diferente, a equipe assume a conversa.</p>
+          <div class="demo-side-checklist"><p>Opções de resposta prontas</p><p>Sem consumo de IA</p><p>Sem agendamentos reais</p></div>
+          <div class="demo-lead"><h4>Quer um chatbot assim no seu negócio?</h4><p>Vamos identificar quais perguntas e tarefas podem ser automatizadas.</p><a class="button demo-cta" href="https://wa.me/5513992117985?text=Ol%C3%A1%21%20Vi%20o%20plano%20Essencial%20no%20site%20e%20gostaria%20de%20um%20diagn%C3%B3stico%20gratuito." target="_blank" rel="noopener noreferrer">Solicitar diagnóstico gratuito</a></div>
+        </aside>
+      </div>
+    </div>
+    <div id="professional-panel">
     <div class="demo-segment-picker">
       <p class="demo-picker-label">1. Escolha um segmento</p>
       <div class="demo-options demo-sectors" role="group" aria-label="Segmento">
@@ -197,6 +221,7 @@ Cada negócio tem sua realidade. Começamos pelo que mais pesa na sua rotina e c
         </details>
         <noscript><p>Ative o JavaScript para experimentar a simulação.</p></noscript>
       </aside>
+    </div>
     </div>
   </div>
 </section><section id="portfolio"><div class="container"><span class="eyebrow">Portfólio</span><h2 class="section-title">Projetos e soluções na prática</h2><p class="section-description">Conheça projetos em desenvolvimento e exemplos de aplicações. Não representam resultados comprovados de clientes.</p><div class="grid service-grid"><article class="card project-card"><div class="project-art" aria-hidden="true"><span>01</span><div class="art-window"><i></i><i></i><i></i></div><strong>WEB</strong></div><span class="project-status">Projeto em desenvolvimento</span><h3>GIO e Cia</h3><p>Site de apresentação para beleza e moda.</p><a class="service-link" data-wa="portfolio-web" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20a%20solu%C3%A7%C3%A3o%20GIO%20e%20Cia." target="_blank" rel="noopener noreferrer">Conhecer solução <span aria-hidden="true">↗</span></a></article><article class="card project-card"><div class="project-art" aria-hidden="true"><span>02</span><div class="art-window"><i></i><i></i><i></i></div><strong>IA</strong></div><span class="project-status">Demonstração</span><h3>Atendimento inteligente</h3><p>Simulação de atendimento para diferentes segmentos.</p><a class="service-link" href="#experiencia">Testar demonstração ↗</a></article><article class="card project-card"><div class="project-art" aria-hidden="true"><span>03</span><div class="art-window"><i></i><i></i><i></i></div><strong>n8n</strong></div><span class="project-status">Conceito de solução</span><h3>Automação de processos</h3><p>Organização de contatos e tarefas repetitivas com n8n.</p><a class="service-link" data-wa="portfolio-flow" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20a%20solu%C3%A7%C3%A3o%20Automa%C3%A7%C3%A3o%20de%20processos." target="_blank" rel="noopener noreferrer">Conhecer solução <span aria-hidden="true">↗</span></a></article><article class="card project-card"><div class="project-art" aria-hidden="true"><span>04</span><div class="art-window"><i></i><i></i><i></i></div><strong>NFC</strong></div><span class="project-status">Conceito de solução</span><h3>Avaliações por NFC</h3><p>Acesso simplificado à página de avaliação de um negócio.</p><a class="service-link" data-wa="portfolio-nfc" href="https://wa.me/5513992117985?text=Ol%C3%A1!%20Gostaria%20de%20conhecer%20a%20solu%C3%A7%C3%A3o%20Avalia%C3%A7%C3%B5es%20por%20NFC." target="_blank" rel="noopener noreferrer">Conhecer solução <span aria-hidden="true">↗</span></a></article></div></div></section><section class=alt id=como-funciona>
@@ -331,5 +356,6 @@ Falar pelo WhatsApp agora
 </a>
 <script src="assets/js/main.js?v=3" defer></script>
 <script type="module" src="assets/js/chat.js?v=12-protection"></script>
+<script type="module" src="assets/js/essential.js?v=1"></script>
 </body>
 </html>
