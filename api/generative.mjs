@@ -62,10 +62,35 @@ export function cleanHistory(history, segment) {
     .map(item=>({role:item.role,content:item.content.slice(0,item.role==="user"?300:500)}));
 }
 
-export function buildGenerationRequest(segment, message, history) {
+// Trusted, server-side calendar for the fictional availability. Business facts stay unchanged.
+function calendarContext(segment, now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
+  const value = t => Number(parts.find(x => x.type === t).value);
+  const today = new Date(Date.UTC(value("year"),value("month")-1,value("day")));
+  const iso = d => d.toISOString().slice(0,10);
+  const add = (d,n) => new Date(d.getTime()+86400000*n);
+  const weekday = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+  const fixed = new Set(["01-01","04-21","05-01","09-07","10-12","11-02","11-15","11-20","12-25"]);
+  // Good Friday: Gregorian Easter (Meeus/Jones/Butcher), two days earlier.
+  function goodFriday(y) {
+    const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),p=h+l-7*m+114;
+    return add(new Date(Date.UTC(y,Math.floor(p/31)-1,p%31+1)),-2);
+  }
+  const holiday=d=>fixed.has(iso(d).slice(5))||iso(d)===iso(goodFriday(d.getUTCFullYear()));
+  const closed={salao:[0,1],clinica:[0,6],restaurante:[1],loja:[0]}[segment];
+  const slots={salao:[[null,"10h, 13h30, 15h"],[4,"14h"],[5,"11h"]],clinica:[[null,"9h, 11h, 15h"],[4,"14h"],[5,"10h"]],restaurante:[[null,"12h30, 19h, 20h30"],[6,"20h"],[0,"13h"]],loja:[]}[segment];
+  const candidates=slots.map(([day,hours])=>{
+    const date=add(today,day===null?1:((day-today.getUTCDay()+7)%7||7));
+    const label=(day===null?"amanhã " : "")+weekday[date.getUTCDay()]+" "+iso(date);
+    return label+": "+(holiday(date)?"fechado (feriado nacional)":closed.includes(date.getUTCDay())?"fechado (dia sem funcionamento)":hours);
+  });
+  return "\n\n# CONTEXTO DE CALENDÁRIO (gerado pelo servidor)\nHoje: "+weekday[today.getUTCDay()]+" "+iso(today)+" (São Paulo). "+(candidates.length?"Vagas fictícias nos próximos dias: "+candidates.join("; ")+". Nunca ofereça um horário fechado; se não houver vaga válida na lista, informe que a equipe confirmaria. Não trate feriados locais desconhecidos como dias confirmados. ":"")+"Não use o histórico para inventar vagas.";
+}
+
+export function buildGenerationRequest(segment, message, history, now = new Date()) {
   if(!validSegment(segment)||typeof message!=="string"||!message.trim()||message.length>300)throw Error("invalid_request");
   const profile=profiles[segment];
-  const system = profile.systemPrompt;
+  const system = profile.systemPrompt + calendarContext(segment, now);
   return {model:AI_MODEL,max_completion_tokens:MAX_OUTPUT_TOKENS,reasoning_effort:"none",stream:false,
     messages:[{role:"system",content:system},...cleanHistory(history,segment),{role:"user",content:message.trim()}]};
 }

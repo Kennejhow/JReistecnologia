@@ -44,6 +44,16 @@ test("publicly priced Luna request, per-niche prompt, short memory and no tools"
   assert.equal(blockedMessage("salao","Quanto custa a escova?"),"");
 });
 
+test("calendar blocks weekends and upcoming national holidays in São Paulo",()=>{
+  const text=(segment, date)=>buildGenerationRequest(segment,"Tem vaga?",[],new Date(date)).messages[0].content;
+  const newYear=text("salao","2026-12-31T20:00:00Z");
+  assert.match(newYear,/amanhã sexta 2027-01-01: fechado \(feriado nacional\)/);
+  assert.match(text("clinica","2027-01-08T20:00:00Z"),/amanhã sábado 2027-01-09: fechado/);
+  assert.match(text("restaurante","2027-01-10T20:00:00Z"),/amanhã segunda 2027-01-11: fechado/);
+  assert.match(text("salao","2027-03-25T20:00:00Z"),/amanhã sexta 2027-03-26: fechado \(feriado nacional\)/);
+  assert.match(text("salao","2026-12-30T01:00:00Z"),/Hoje: terça 2026-12-29/);
+});
+
 test("budget remains after restart, reserves before use, and cannot exceed configured cap",async t=>{
   const dir=await mkdtemp(join(tmpdir(),"jreis-budget-"));t.after(()=>rm(dir,{recursive:true,force:true}));
   const path=join(dir,"budget.sqlite");
