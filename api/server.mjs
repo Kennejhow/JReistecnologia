@@ -1,5 +1,6 @@
 import http from "node:http";
 import { createStaging } from "./staging.mjs";
+import { validWebhookUrl } from "./endpoints.mjs";
 import { randomUUID } from "node:crypto";
 import { scenarios, getSessionLimit } from "../assets/js/demo-replies.mjs";
 import { advanceConversation, cleanState } from "../assets/js/salon-flow.mjs";
@@ -29,11 +30,7 @@ if (isAI && process.env.AI_ENABLED === "true") {
 
 function validEndpoint() {
   if ((!isAI && mode !== "n8n") || (isAI && !budget) || !endpoint || !secret) return false;
-  try {
-    const url = new URL(endpoint);
-    return (!isAI || url.pathname === "/webhook/jreis-demo-luna") && !url.username && !url.password && (url.protocol === "https:"
-      || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)));
-  } catch { return false; }
+  return validWebhookUrl(endpoint, isAI, Boolean(staging));
 }
 
 function sweep(now = Date.now()) {

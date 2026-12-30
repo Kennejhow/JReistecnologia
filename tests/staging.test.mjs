@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createStaging } from "../api/staging.mjs";
+import { validWebhookUrl } from "../api/endpoints.mjs";
 
 test("staging refuses insecure credentials, HTTP origin, and ephemeral ledger",()=>{
   const valid={SERVE_SITE:"true",SITE_ORIGIN:"https://staging.example.com",SITE_HTTP_USER:"owner",SITE_HTTP_PASSWORD:"test-password-only-for-fixture",AI_BUDGET_DB:"/data/budget.sqlite"};
@@ -27,4 +28,14 @@ test("private staging serves site, protects API, forbids source and uses same-or
   assert.equal((await req("Basic Zm9vOmJhcg==",origin)).status,401);
   assert.equal((await req(auth,"https://another.example.com")).status,403);
   r=await req(auth,origin);assert.equal(r.status,200);assert.equal((await r.json()).mode,"mock");
+});
+
+
+test("private staging only allows the fixed internal n8n webhook over HTTP",()=>{
+  const internal="http://jreis_n8n:5678/webhook/jreis-demo-luna";
+  assert.equal(validWebhookUrl(internal,true,true),true);
+  assert.equal(validWebhookUrl(internal,true,false),false);
+  assert.equal(validWebhookUrl(internal,false,true),false);
+  for(const bad of [internal+"?x=1", internal+"#x", internal.replace(":5678",":80"),internal.replace("jreis_n8n","outside.example.com"),internal.replace("jreis-demo-luna","other")])assert.equal(validWebhookUrl(bad,true,true),false);
+  assert.equal(validWebhookUrl("https://n8n.example.com/webhook/jreis-demo-luna",true,true),true);
 });
