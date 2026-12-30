@@ -75,6 +75,7 @@ export function createStaging(env) {
     let contents=await readFile(fileURLToPath(new URL(path,root)));
     if(path==="index.html"){
       contents=Buffer.from(contents.toString("utf8")
+        .replace("connect-src 'none'", "connect-src 'self'")
         .replace("<head>",'<head>\n<meta name="jreis-api-mode" content="same-origin">\n<meta name="robots" content="noindex,nofollow">')
         .replace("<body>",'<body>\n<div style="background:#14213a;color:#fff;text-align:center;padding:10px 16px;font:600 14px system-ui">HOMOLOGAÇÃO PRIVADA · GPT-6 Luna · use apenas dados fictícios</div>'));
     }
