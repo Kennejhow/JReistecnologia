@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createDiagnosticHandler, DIAG_PATH } from "./diagnostic.mjs";
 import { createStaging } from "./staging.mjs";
 import { validWebhookUrl } from "./endpoints.mjs";
 import { createPublicGate, PUBLIC_PATH, PUBLIC_ORIGIN, PREVIEW_PATH } from "./public-demo.mjs";
@@ -15,6 +16,7 @@ const port = Number(process.env.PORT || 8787);
 const staging = createStaging(process.env);
 const publicGate = createPublicGate(process.env, staging);
 const previewGate = createPublicGate(process.env, staging, fetch, true);
+const diagnosticHandler = createDiagnosticHandler(process.env, staging);
 const sessions = new Map();
 const limits = new Map();
 const ttl = 15 * 60 * 1000;
@@ -86,6 +88,7 @@ async function readUpstream(response, expectedMode = "scripted") {
 }
 
 const server = http.createServer(async (req, res) => {
+  if(req.url === DIAG_PATH) { if(!diagnosticHandler)return send(res,404,{ok:false,error:"not_found"}); return diagnosticHandler(req,res); }
   const publicRequest = req.url === PUBLIC_PATH;
   const previewRequest = req.url === PREVIEW_PATH;
   const verifiedRequest = publicRequest || previewRequest;
