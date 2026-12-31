@@ -1,0 +1,13 @@
+/* Video section: a distinct, practical example rather than project placeholders. */
+.video-showcase .section-description{max-width:740px}
+.video-card{margin:26px 0 0;overflow:hidden;border:1px solid #293b5b;background:#121c30;border-radius:18px;box-shadow:0 20px 46px rgba(0,0,0,.21)}
+.video-frame{width:100%;aspect-ratio:16/9;background:#0b1020;overflow:hidden}
+.video-frame video{display:block;width:100%;height:100%;object-fit:contain;background:#0b1020}
+.video-frame video:focus-visible{outline:3px solid #93c5fd;outline-offset:-4px}
+.video-card figcaption{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:15px 20px;font-size:.85rem;color:var(--muted);line-height:1.5}
+.video-label{font-weight:700;color:#93c5fd;font-size:.74rem;letter-spacing:.045em;flex-shrink:0}
+.video-bottom{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:23px 0 0}
+.video-bottom h3{margin:0 0 8px;font-size:1.2rem}
+.video-bottom p{color:var(--muted);margin:0;font-size:.95rem}
+.video-bottom a{flex-shrink:0;min-height:48px}
+@media(max-width:650px){.video-card{border-radius:12px;margin-top:18px}.video-card figcaption,.video-bottom{display:flex;flex-direction:column;align-items:flex-start;gap:9px}.video-card figcaption{padding:12px 14px;font-size:.8rem}.video-bottom{padding-top:19px}.video-bottom a{width:100%;text-align:center}.video-bottom h3{font-size:1.08rem}}
