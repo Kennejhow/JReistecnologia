@@ -1,0 +1,32 @@
+/* Commercial packages: isolated from demo controls and other sections. */
+#planos .section-description{max-width:870px}
+#planos .commercial-switcher{display:flex;width:fit-content;gap:5px;padding:5px;border:1px solid #30476b;background:#101a2e;border-radius:12px;margin:0 0 28px}
+#planos .commercial-switcher[hidden],#planos .commercial-panel[hidden]{display:none!important}
+#planos .commercial-switcher button{border:0;background:none;color:var(--muted);font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:11px 18px;border-radius:8px;line-height:1.4}
+#planos .commercial-switcher button[aria-selected=true]{background:#1d4ed8;color:#fff}
+#combo .plan-card{padding:25px}
+#combo .plan-card .plan-description{min-height:3.4em;font-size:.95rem}
+#combo .plan-card .plan-tagline{min-height:0}
+#combo .plan-card .plan-price{margin:4px 0 9px}
+#combo .plan-card .plan-kicker{font-weight:700;letter-spacing:.055em;text-transform:uppercase;color:#9ac7ff;margin-bottom:8px}
+#combo .plan-features{font-size:.94rem;gap:10px}
+#combo .plan-card .plan-setup{font-size:.87rem}
+#combo .hosting-included{color:#6ee7b7!important;font-size:.86rem;font-weight:700;margin:0 0 8px;line-height:1.3}
+#planos .segment-note{margin-top:18px;padding:18px 20px;border:1px solid #30476b;border-radius:12px;background:#101a2e}
+#planos .segment-note h3{font-size:1rem;margin-bottom:10px}
+#planos .segment-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#planos .segment-grid div{padding:11px 13px;background:#151f36;border-radius:8px;font-size:.82rem;color:#b9c7df;line-height:1.5}
+#planos .segment-grid strong{display:block;color:#f5f7ff;font-size:.91rem;margin-bottom:3px}
+#planos .avulsa{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-top:24px;padding:24px;background:linear-gradient(110deg,#142440,#141d36);border:1px solid #35517a;border-radius:16px}
+#planos .avulsa-title{display:flex;align-items:center;gap:15px;flex:1}
+#planos .avulsa-icon{display:grid;place-items:center;background:#203b65;border:1px solid #426191;width:56px;height:56px;flex:0 0 56px;border-radius:12px;color:#9bc7ff}
+#planos .avulsa-icon svg{width:29px;fill:none;stroke:currentColor;stroke-width:1.6}
+#planos .avulsa small{color:#a8c9fa;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+#planos .avulsa h3{font-size:1.22rem;line-height:1.3;margin:3px 0 6px}
+#planos .avulsa p{font-size:.9rem;color:#b4c0d6;line-height:1.6}
+#planos .avulsa-price{min-width:175px;max-width:220px}
+#planos .avulsa-price strong{font-size:1.85rem;font-weight:800;white-space:nowrap;line-height:1.25}
+#planos .avulsa-price p{font-size:.85rem}
+#planos .avulsa .button{white-space:nowrap;font-size:.9rem;padding:14px 18px}
+@media(max-width:900px){#planos .segment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#planos .avulsa{flex-wrap:wrap}#combo .plan-card .plan-description{min-height:0}#planos .avulsa-title{flex-basis:100%}}
+@media(max-width:450px){#planos .commercial-switcher{width:100%;margin-bottom:18px}#planos .commercial-switcher button{flex:1;padding:10px 7px;font-size:12px}#combo .plan-card{padding:21px}#planos .avulsa{padding:18px;gap:15px}#planos .avulsa-icon{width:42px;height:42px;flex-basis:42px}#planos .avulsa-price{min-width:0}#planos .avulsa .button{width:100%}#planos .segment-note{padding:14px}#planos .segment-grid{gap:8px}#planos .segment-grid div{padding:10px}}
