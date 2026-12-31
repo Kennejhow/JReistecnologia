@@ -1,18 +1,15 @@
-import { scenarios, getReply } from "./demo-replies.mjs";
+import { scenarios, getReply } from "./demo-replies.mjs?v=20261230-maison";
+import {maisonServices, maisonServiceId, priceLabel, serviceSummary} from "./maison-catalog.mjs?v=20261230-maison";
 
 // State deliberately contains only enumerated sample choices, never free-text or personal data.
-const SERVICES = {
-  corte: ["corte", "R$ 60"], escova: ["escova", "R$ 45"],
-  manicure: ["manicure", "R$ 35"], combo: ["corte + escova", "R$ 95"],
-  pedicure: ["pedicure", ""], coloracao: ["coloração", ""], hidratacao: ["hidratação", ""]
-};
+const SERVICES = Object.fromEntries(maisonServices.map(s=>[s.id,[s.name,priceLabel(s.price)]]));
 const DAYS = { hoje:"hoje", amanha:"amanhã", terca:"terça-feira", quarta:"quarta-feira",
   quinta:"quinta-feira", sexta:"sexta-feira", sabado:"sábado" };
 const TIMES = ["10h","13h30","15h","14h","11h"];
 const ACTIONS = ["idle","book","reschedule","cancel"];
 const PHASES = ["idle","service","period","time","confirm","done"];
 const INITIAL = ["Quero agendar", "Quanto custa?", "Quais serviços?"];
-const SERVICE_OPTIONS = ["Corte", "Manicure", "Escova", "Corte + escova"];
+const SERVICE_OPTIONS = maisonServices.map(s=>s.name);
 const norm = text => String(text ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const known = (obj,key) => typeof key === "string" && Object.hasOwn(obj,key);
 export function cleanState(value) {
@@ -32,12 +29,8 @@ const money = service => SERVICES[service]?.[1] || "";
 const name = service => SERVICES[service]?.[0] || "serviço";
 const label = day => DAYS[day] || "";
 function serviceFrom(text) {
-  // Do not treat an explicitly excluded service as selected.
-  const positive=text.replace(/\bnao\s+(?:quero|vou|pretendo|preciso)?\s*(?:fazer|marcar)?\s*(?:uma?\s+)?(?:escova|corte|manicure|pedicure|coloracao|hidratacao)\b/g,"")
-    .replace(/\bsem\s+(?:a\s+)?(?:escova|corte|manicure|pedicure|coloracao|hidratacao)\b/g,"");
-  if (/\bcombo\b/.test(positive)||(/\b(cort[eo]|cortar)\b/.test(positive)&&/\bescova\b/.test(positive))) return "combo";
-  if (/\b(cort[eo]|cortar)\b/.test(positive)) return "corte";
-  return ["escova","manicure","pedicure","coloracao","hidratacao"].find(s=>positive.includes(s))||"";
+  if (/\bnao\s+(?:quero|vou|pretendo|preciso|gostaria de)\s+(?:fazer|marcar)?/.test(text)||/\bsem\s+(?:a |o )?/.test(text)) return "";
+  return maisonServiceId(text);
 }
 function dayFrom(text) {
   const matched=text.match(/\b(hoje|amanha|terca|quarta|quinta|qui|sexta|sex|sabado|domingo|segunda)\b/);
@@ -98,6 +91,7 @@ export function advanceConversation(segment,message,previous) {
   if(segment!=="salao") return {reply:getReply(segment,message),state:null,suggestions:scenarios[segment]?.options||[]};
   let s=cleanState(previous);
   const text=norm(message);
+  if (/\b(barba|barbear|barbearia|corte masculino)\b/.test(text)) return result(s,"Esse serviço não consta no catálogo da Maison Belle. Posso ajudar com corte feminino, escova, cuidados capilares, unhas, sobrancelhas, maquiagem ou bem-estar.",["Ver serviços","Quero agendar"]);
   const service=serviceFrom(text),day=dayFrom(text),time=timeFrom(text),period=periodFrom(text);
   const mentionsTime=/\b(?:[01]?\d|2[0-3])(?:h(?:[0-5]\d)?|:[0-5]\d)\b/.test(text);
   const noCancel=/\bnao\s+(?:quero|vou|preciso|gostaria de)\s+cancel/.test(text);
@@ -128,13 +122,13 @@ export function advanceConversation(segment,message,previous) {
   if(pricing) {
     if(service&&!/caro|desconto|promoc/.test(text)) {
       if(s.action==="idle"||s.phase==="done") {s=reset();s.service=service;}
-      return result(s,money(service)?capitalize(name(service))+" custa "+money(service)+" nesta demo. Quer que eu confira um horário?":"O valor de "+name(service)+" seria confirmado pela equipe. Quer simular um horário?",["Quero agendar","Ver serviços","Outro assunto"]);
+      return result(s,money(service)?capitalize(name(service))+": "+money(service)+" nesta demo. Quer que eu confira um horário?":"O valor de "+name(service)+" seria confirmado pela equipe. Quer simular um horário?",["Quero agendar","Ver serviços","Outro assunto"]);
     }
     return result(s,getReply(segment,message));
   }
   if(informational||/reagendamento\b.*\?|regra.*reagend|politica.*reagend/.test(text))return result(s,getReply(segment,message));
   if(/^(?:obrigad[oa]|valeu|tchau)[!.?\s]*$/.test(text))return result(s,getReply(segment,message));
-  if(/ver servicos|quais servicos|servicos disponiveis/.test(text))return result(s,getReply(segment,message));
+  if(/ver servicos|quais servicos|servicos disponiveis/.test(text))return result(s,"Oferecemos: "+serviceSummary+". Qual deseja conhecer?",["Quero agendar","Quanto custa?"]);
   if(/voltar ao atendimento/.test(text))return s.action==="idle"?result(s,"Claro! Como posso ajudar?"):ask(s);
 
   // Confirm only a recap that was explicitly shown previously.
@@ -159,14 +153,14 @@ export function advanceConversation(segment,message,previous) {
     if(selectedAction==="cancel")s.day=known(DAYS,day)?day:"";
     if(day==="domingo"||day==="segunda")return result(s,"No horário fictício, o salão atende de terça a sábado. Qual desses dias você prefere?",["Terça","Sábado"]);
     if(selectedAction==="book"&&mentionsTime&&!s.time)return result(s,"Esse horário não está disponível na demo. Tenho 10h, 13h30 ou 15h.",["10h","13h30","15h"]);
-    return ask(s, service&&money(service)&&selectedAction==="book"?capitalize(name(service))+" custa "+money(service)+".":"");
+    return ask(s, service&&money(service)&&selectedAction==="book"?capitalize(name(service))+": "+money(service)+".":"");
   }
   if(s.action==="idle"||s.phase==="done"){
     // A lone time must never create a fictitious combo booking by assumption.
     if(service||time||day||period||mentionsTime){s=reset();s.action="book";s.service=service;s.day=known(DAYS,day)?day:"";s.time=["10h","13h30","15h"].includes(time)?time:"";s.period=period;
       if(day==="domingo"||day==="segunda")return result(s,"No exemplo, atendemos de terça a sábado. Qual dia prefere?",["Terça","Sábado"]);
       if(mentionsTime&&!s.time)return result(s,"Esse horário não está disponível na demo. Tenho 10h, 13h30 ou 15h.",["10h","13h30","15h"]);
-      return ask(s,service&&money(service)?capitalize(name(service))+" custa "+money(service)+".":"");}
+      return ask(s,service&&money(service)?capitalize(name(service))+": "+money(service)+".":"");}
     return result(s,"Não consegui identificar sua dúvida. Posso ajudar com serviços, preços, agendamento ou falar com a equipe.",["Quero agendar","Quanto custa?","Falar com atendente"]);
   }
 

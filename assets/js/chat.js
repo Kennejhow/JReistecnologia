@@ -1,5 +1,5 @@
-import { scenarios, getReply, getSessionLimit, guideBlocks } from "./demo-replies.mjs?v=4-chat";
-import { advanceConversation, cleanState } from "./salon-flow.mjs?v=4-chat";
+import { scenarios, getReply, getSessionLimit, guideBlocks } from "./demo-replies.mjs?v=20261230-maison";
+import { advanceConversation, cleanState } from "./salon-flow.mjs?v=20261230-maison";
 
 const form = document.getElementById("demo-form");
 const input = document.getElementById("demo-input");
@@ -130,7 +130,7 @@ function reset() {
   const personas={salao:"Sofia",clinica:"Clara",restaurante:"Bia",loja:"Lia"};
   add(generative?"Olá! Sou "+personas[segment]+". Como posso ajudar?":getReply(segment, "Oi!"), "demo-reply");
   if(assistant) assistant.textContent = generative ? personas[segment]+" · assistente virtual de demonstração" : segment==="salao" ? "Sofia · assistente virtual de demonstração" : "Assistente virtual de demonstração";
-  if(sideTip) sideTip.textContent = segment==="salao" ? "Experimente marcar uma manicure, escolher um horário e confirmar. A assistente lembra o que você escolheu na conversa." : "Faça uma pergunta sobre o negócio ou experimente as sugestões.";
+  if(sideTip) sideTip.textContent = segment==="salao" ? "Experimente agendar manicure e pedicure, escolher um horário e confirmar. A assistente lembra o que você escolheu na conversa." : "Faça uma pergunta sobre o negócio ou experimente as sugestões.";
   const opening = advanceConversation(segment,"Oi!",conversationState);
   conversationState = opening.state;
   renderSuggestions(generative?({salao:["Quero agendar","Quanto custa?","Quais serviços?"],clinica:["Quero agendar avaliação","Quanto custa a limpeza?","Aceita convênio?"],restaurante:["Ver cardápio","Reservar uma mesa","Vocês fazem delivery?"],loja:["Quais produtos?","Tem camiseta preta M?","Como funciona a entrega?"]})[segment]:opening.suggestions);

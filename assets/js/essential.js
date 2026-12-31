@@ -1,4 +1,4 @@
-import {startEssential,advanceEssential} from "./essential-flow.mjs?v=1";
+import {startEssential,advanceEssential} from "./essential-flow.mjs?v=20261230-maison";
 const $=id=>document.getElementById(id);
 const panel=$("essential-panel"), pro=$("professional-panel"), custom=$("custom-panel");
 const planButtons=[...document.querySelectorAll("[data-demo-plan]")];
@@ -45,4 +45,4 @@ form.addEventListener("submit",event=>{event.preventDefault();submit(input.value
 $("essential-reset").addEventListener("click",reset);
 reset();
 const requestedPlan=new URLSearchParams(location.search).get("plano");
-selectPlan(requestedPlan==="essencial"?"essential":requestedPlan==="personalizado"?"custom":"professional");
+selectPlan(requestedPlan==="profissional"?"professional":requestedPlan==="personalizado"?"custom":"essential");

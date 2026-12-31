@@ -1,4 +1,4 @@
-import {startCustom,advanceCustom} from "./custom-flow.mjs?v=1";
+import {startCustom,advanceCustom} from "./custom-flow.mjs?v=20261230-maison";
 const $=id=>document.getElementById(id);
 const log=$("custom-log"),actions=$("custom-actions"),status=$("custom-status");
 const phases=["agenda","payment","service","followup"];

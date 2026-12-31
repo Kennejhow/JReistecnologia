@@ -1,0 +1,78 @@
+/* Compact review: official dark theme and existing demo styles retained. */
+#conteudo>section:not(.hero):not(.final){padding:56px 0}
+.hero{padding-top:62px;padding-bottom:50px}.hero h1{font-size:clamp(2.2rem,4.5vw,3.55rem);line-height:1.13;letter-spacing:-.035em}
+.hero .trust{gap:10px 16px}.hero .trust li{font-size:.81rem}
+#modelos .section-description{max-width:750px;margin-bottom:17px}
+#modelos .model-gallery{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:10px}
+#modelos .model-details{padding:16px;gap:7px}
+#modelos .model-details h3{font-size:1.12rem}
+#modelos .model-details p{font-size:.88rem;line-height:1.45;margin-bottom:5px}
+#modelos .model-details .button{width:100%;font-size:.83rem;padding:10px 12px}
+#modelos .model-tile-label{font-size:.68rem}
+#modelos .model-gallery-note{margin:13px 0 0;font-size:.8rem}
+#modelos>.container>.button.secondary{display:none}
+#combo .plan-card h3{font-size:1.34rem;line-height:1.3;min-height:2.6em}
+#combo .plan-card .plan-description{min-height:4.0em}
+#combo .plan-card .plan-tagline{min-height:2.4em}
+#combo .plan-features{gap:8px;font-size:.90rem}
+#planos .avulsa{margin-top:18px}
+#experiencia .section-description{margin-bottom:16px}
+.demo-more-row{margin-bottom:16px;display:flex;justify-content:flex-start}
+#demo-more{font-size:.88rem;padding:10px 15px}
+#demo-picker[hidden]{display:none!important}
+#portfolio{padding:10px 0 32px!important;background:var(--bg-alt)}
+.video-expand{border:1px solid #30476b;border-radius:14px;background:#141d36;width:100%}
+.video-expand>summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 20px;cursor:pointer;color:#f5f7ff;font-weight:700;list-style:none}
+.video-expand>summary:after{content:'＋';color:#8fc2ff;font-size:1.15rem}.video-expand[open]>summary:after{content:'−'}
+.video-expand>summary small{font-size:.83rem;color:var(--muted);margin-left:auto;font-weight:500}
+.video-expand-inner{padding:0 18px 18px}
+.video-expand-inner .eyebrow,.video-expand-inner .section-title,.video-expand-inner>.section-description{display:none}
+.video-expand .video-card{max-width:760px;margin:10px auto}
+.video-expand .video-bottom{display:none}
+#sobre .about{gap:28px}
+#sobre .photo-preview{width:180px;height:180px;flex:0 0 180px;display:flex;flex-direction:column;gap:9px;align-items:center;justify-content:center;background:#1b2c4a;border:1px dashed #7798c2;border-radius:18px;color:#a6c5ee;font-size:.84rem;text-align:center;line-height:1.4}
+.photo-preview svg{width:64px;height:64px;fill:none;stroke:#7597c4;stroke-width:3;stroke-linecap:round}
+#sobre .process-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+#sobre .process-mini span{font-size:.83rem;color:var(--muted);background:#141d36;border:1px solid #30476b;padding:10px 12px;border-radius:10px}
+#sobre .process-mini strong{display:block;color:#e7efff}
+@media(max-width:1050px){#modelos .model-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){#combo .plan-card h3,#combo .plan-card .plan-description,#combo .plan-card .plan-tagline{min-height:0}}
+@media(max-width:650px){#conteudo>section:not(.hero):not(.final){padding:40px 0}.hero{padding-top:40px;padding-bottom:34px}.hero h1{font-size:clamp(2.05rem,6vw,2.55rem)}.hero .phone{display:none}.hero .trust{margin-bottom:0}#modelos .model-gallery{gap:10px}#modelos .model-details{padding:11px;gap:5px}#modelos .model-details h3{font-size:1rem;line-height:1.25}#modelos .model-details p{font-size:.76rem}#modelos .model-details .button{font-size:.78rem;min-height:40px;padding:8px 5px}#modelos .model-tile-label{font-size:.63rem;line-height:1.35}#sobre .photo-preview{width:130px;height:130px;flex-basis:auto;margin:0 auto}#sobre .process-mini{grid-template-columns:1fr;gap:6px}.video-expand>summary{padding:13px 14px;gap:8px;align-items:flex-start;flex-direction:column}.video-expand>summary small{margin-left:0}.video-expand>summary:after{position:absolute;right:40px}}
+
+.review-banner{background:#15233d;color:#b6d0fa;border-bottom:1px solid #30476b;padding:7px 12px;text-align:center;font-weight:700;font-size:.72rem;line-height:1.3;letter-spacing:.025em}
+
+/* Targeted final review corrections. */
+.mobile-page{display:contents}
+.header-inner .brand .logo-crown{display:block;background:#fff;padding:6px;border-radius:10px;width:54px;height:54px;flex:0 0 54px}
+#modelos{background:linear-gradient(180deg,#0b1020 0%,#14213a 26%,#14213a 70%,#0b1020 100%);color:#f5f7ff}
+#modelos .eyebrow{color:#93c5fd}
+#modelos .section-title,#modelos .model-details h3{color:#f5f7ff}
+#modelos .section-description,#modelos .model-details p,#modelos .model-gallery-note{color:#b4c0d6}
+#modelos .model-tile{background:#1a2945;border:1px solid #365071;box-shadow:0 8px 25px rgba(4,10,24,.32)}
+#modelos .model-tile-label{color:#a8ceff}
+#modelos .model-details .button{color:white;background:#2563eb}
+#modelos .model-details .button:hover{background:#1d4ed8}
+#modelos a:focus-visible{outline-color:#93c5fd}
+.hero .phone{padding:15px}
+.hero .phone-top{padding-bottom:10px;margin-bottom:10px}
+.hero .chat{gap:8px}
+.hero .bubble{padding:8px 12px;line-height:1.45}
+.hero .phone-caption{margin-top:9px}
+#experiencia #essential-log,#experiencia #custom-log,#experiencia .demo-chat #demo-log{height:auto;min-height:112px;max-height:clamp(180px,32vh,310px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:14px 12px;gap:11px}
+#experiencia #essential-log>*,#experiencia #custom-log>*,#experiencia #demo-log>*{flex-shrink:0;overflow-wrap:anywhere}
+#experiencia .demo-chat-controls{overflow:visible}
+#experiencia .demo-chat .demo-suggestions,#experiencia .essential-options{max-height:none;overflow:visible}
+@media(max-width:650px){
+ html,body{height:100%;height:100dvh;overflow:hidden}
+ body{display:flex;flex-direction:column}
+ .mobile-page{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scroll-behavior:smooth;scroll-padding-top:76px}
+ .header-inner .brand .logo-crown{width:46px;height:46px;flex-basis:46px;padding:5px}
+ body>.whatsapp-float{position:static;display:flex;justify-content:center;gap:9px;align-items:center;flex:0 0 auto;width:100%;height:auto;min-height:48px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-radius:0;box-shadow:none;border-top:1px solid #3ca762;transform:none;}
+ body>.whatsapp-float::after{content:"Falar pelo WhatsApp";color:#fff;font-weight:700;font-size:.88rem}
+ body>.whatsapp-float .whatsapp-logo{width:26px;height:26px}
+}
+
+/* Original portrait, preserved as uploaded, proportionally framed. */
+#sobre .photo-real{width:180px;height:180px;flex:0 0 180px;min-width:0;overflow:hidden;border:2px solid #527cb1;border-radius:50%;padding:0;background:#111827;box-shadow:0 10px 28px rgba(0,0,0,.30)}
+#sobre .photo-real img{width:100%;height:100%;display:block;object-fit:cover;object-position:center bottom;border-radius:50%}
+@media(max-width:650px){#sobre .photo-real{width:144px;height:144px;flex-basis:auto;margin:0 auto}}

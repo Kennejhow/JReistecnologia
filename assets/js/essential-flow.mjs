@@ -1,18 +1,17 @@
+import {maisonServices} from "./maison-catalog.mjs?v=20261230-maison";
 // Browser-only demonstration. No external connections, personal data or real bookings.
 const menu = [
   {number:"1",label:"Agendar horário"},{number:"2",label:"Consultar agendamento"},{number:"3",label:"Cancelar agendamento"}
 ];
-const services = [
-  {number:"1",label:"Corte"},{number:"2",label:"Barba"},{number:"3",label:"Combo completo"}
-];
+const services = maisonServices.map((s,i)=>({number:String(i+1),label:s.name}));
 const times = [
-  {number:"1",label:"15h"},{number:"2",label:"Sexta-feira, às 19h"},{number:"3",label:"Sugerir outro horário"}
+  {number:"1",label:"15h"},{number:"2",label:"Sexta-feira, às 15h"},{number:"3",label:"Sugerir outro horário"}
 ];
 const confirmCancel = [{number:"1",label:"Sim, cancelar"},{number:"2",label:"Não, manter"}];
 const returnMenu = [{number:"1",label:"Voltar ao menu"}];
 const noOptions = [];
-const greet = "Olá! Sou Dora, assistente virtual do salão JR Reis. Como posso ajudar?";
-const example = "Combo completo (corte e barba), sexta-feira, às 19h.";
+const greet = "Olá! Sou Dora, assistente virtual da Maison Belle. Como posso ajudar?";
+const example = "Corte feminino, sexta-feira, às 15h.";
 const state = (step,reply,options=noOptions,extra={})=>({step,reply,options,...extra});
 export function startEssential(){return state("menu",greet,menu);}
 export function advanceEssential(current,raw){
